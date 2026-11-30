@@ -9380,7 +9380,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 28/11/2026 11:08</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -40683,7 +40683,8 @@ function scGetOperatori(){
   // Programmi SCU (Ordinario / Digitale / Agricolo): filtra SOLO nelle pagine del
   // Servizio Civile. Totem, portale animatore e registro timbrature vedono tutti.
   try{
-    if(typeof scuFiltroAttivo === 'function' && scuFiltroAttivo()){
+    if(window._scuForzaProg){ const pf = window._scuForzaProg; ops = ops.filter(a => scuProgDi(a) === pf); }   // notifiche: un programma alla volta
+    else if(typeof scuFiltroAttivo === 'function' && scuFiltroAttivo()){
       const p = scuProgCorrente();
       ops = ops.filter(a => scuProgDi(a) === p);
     }
@@ -57460,7 +57461,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 28/11/2026 11:08 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -70733,11 +70734,13 @@ function _hoDaFare(){
     if(areaAccesso('scu') && typeof scGetOperatori === 'function'){
       var ops = scGetOperatori(), sc = scGetDb() || {};
       if(window._RQ && _RQ.doc){
-        var rq = Object.keys(_RQ.doc.richieste).map(function(k){ return _RQ.doc.richieste[k]; }).filter(function(q){ return q.stato === 'attesa'; });
+        var _ids = {}; ops.forEach(function(o){ _ids[o.id] = 1; });
+        var rq = Object.keys(_RQ.doc.richieste).map(function(k){ return _RQ.doc.richieste[k]; }).filter(function(q){ return q.stato === 'attesa' && (!window._scuForzaProg || _ids[q.op]); });
         if(rq.length) out.push({ a:'scu', l:'rosso', t: rq.length === 1 ? '1 richiesta di un volontario da approvare' : rq.length + ' richieste dei volontari da approvare', s:'Correzioni di timbrature e permessi', c:_hoVaiScu('presenze') });
       }
       if(_HO.scambi){
-        var sw = Object.keys(_HO.scambi.richieste || {}).map(function(k){ return _HO.scambi.richieste[k]; }).filter(function(q){ return q.stato === 'attesa_olp'; });
+        var _ids2 = {}; ops.forEach(function(o){ _ids2[o.id] = 1; });
+        var sw = Object.keys(_HO.scambi.richieste || {}).map(function(k){ return _HO.scambi.richieste[k]; }).filter(function(q){ return q.stato === 'attesa_olp' && (!window._scuForzaProg || _ids2[q.da] || _ids2[q.a]); });
         if(sw.length) out.push({ a:'scu', l:'rosso', t: sw.length === 1 ? '1 cambio turno da approvare' : sw.length + ' cambi turno da approvare', s:'Richiesti dai volontari dal portale', c:_hoVaiScu('orari') });
       }
       // uscite/entrate mancanti negli ultimi 7 giorni
@@ -80624,7 +80627,7 @@ function _hoDaFareNuove(){
   try{
     if(areaAccesso('scu') && typeof scGetOperatori === 'function'){
       var nm = (typeof orpModifiche === 'function') ? orpModifiche().length : 0;
-      if(nm) out.push({ a:'scu', l:'rosso', t: nm === 1 ? '1 modifica agli orari non salvata' : nm + ' modifiche agli orari non salvate', s:'Su questo dispositivo: salvale perché le vedano tutti', c:_hoVaiScu('orari') });
+      if(nm && !window._scuForzaAltro) out.push({ a:'scu', l:'rosso', t: nm === 1 ? '1 modifica agli orari non salvata' : nm + ' modifiche agli orari non salvate', s:'Su questo dispositivo: salvale perché le vedano tutti', c:_hoVaiScu('orari') });
       if(typeof tckControlla === 'function'){
         var ds0 = scDataLocale(oggi), sett = _tckSettimanaDi(ds0).filter(function(g){ return g >= ds0; });
         var lun = new Date(oggi); lun.setDate(lun.getDate() + ((8 - lun.getDay()) % 7 || 7));
@@ -80634,7 +80637,8 @@ function _hoDaFareNuove(){
         if(r2.giorni && r2.problemi.length) out.push({ a:'scu', l:'giallo', t: r2.problemi.length === 1 ? 'Turni della prossima settimana: 1 cosa scoperta' : 'Turni della prossima settimana: ' + r2.problemi.length + ' cose scoperte', s:r2.problemi[0].testo + (r2.problemi.length > 1 ? ' e altre' : ''), c:"_scSettOffset=1;" + _hoVaiScu('orari') });
       }
       if(typeof _srqTutte === 'function' && window._SRQ && _SRQ.doc){
-        var ds1 = scDataLocale(oggi), rq = _srqTutte().filter(function(x){ return !x.vista && x.ds >= ds1; }).sort(function(a, b){ return a.ds.localeCompare(b.ds); });
+        var _ids3 = {}; scGetOperatori().forEach(function(o){ _ids3[o.id] = 1; });
+        var ds1 = scDataLocale(oggi), rq = _srqTutte().filter(function(x){ return !x.vista && x.ds >= ds1 && (!window._scuForzaProg || _ids3[x.op]); }).sort(function(a, b){ return a.ds.localeCompare(b.ds); });
         if(rq.length){
           var lunR = _tckSettimanaDi(rq[0].ds)[0], lunO = _tckSettimanaDi(ds1)[0];
           var off = Math.round((new Date(lunR + 'T12:00:00') - new Date(lunO + 'T12:00:00')) / (7 * 864e5));
@@ -80678,6 +80682,29 @@ function _hoDaFareNuove(){
     var f = function(){
       var base = []; try{ base = o.apply(this, arguments) || []; }catch(e){}
       var tutte = base.concat(_hoDaFareNuove()), ord = { rosso:0, giallo:1, blu:2 };
+      /* Servizio Civile: le notifiche non devono cambiare a seconda della pagina o del programma aperto
+         (prima, entrando nel Servizio Civile, contavano solo i volontari del programma scelto e il numerino spariva).
+         Le calcolo per ogni programma che ha volontari, con il nome del programma davanti quando ce n'è più di uno. */
+      try{
+        if(typeof SCU_PROGRAMMI !== 'undefined' && typeof scuProgDi === 'function' && typeof getDb === 'function' && getDb()){
+          var tuttiOps = (getDb().animatori || []).filter(function(a){ return !a._eliminato && a.servizioCivile; });
+          var progs = Object.keys(SCU_PROGRAMMI).filter(function(pp){ return tuttiOps.some(function(a){ return scuProgDi(a) === pp; }); });
+          if(progs.length){
+            var scu = [];
+            progs.forEach(function(pp, i){
+              window._scuForzaProg = pp; window._scuForzaAltro = i > 0;
+              var L = []; try{ L = (o() || []).concat(_hoDaFareNuove()); }catch(e){}
+              L.filter(function(v){ return v.a === 'scu'; }).forEach(function(v){
+                var w = Object.assign({}, v); w.p = pp;
+                if(progs.length > 1){ w.t = SCU_PROGRAMMI[pp].nome + ' · ' + w.t; if(typeof w.c === 'string') w.c = "try{localStorage.setItem('scu_programma','" + pp + "')}catch(e){};" + w.c; }
+                scu.push(w);
+              });
+            });
+            window._scuForzaProg = null; window._scuForzaAltro = false;
+            tutte = tutte.filter(function(v){ return v.a !== 'scu'; }).concat(scu);
+          }
+        }
+      }catch(e){ window._scuForzaProg = null; window._scuForzaAltro = false; console.warn('[notifiche] scu programmi', e); }
       return tutte.sort(function(a, b){ return ord[a.l] - ord[b.l]; });
     };
     f._nuove = true; window._hoDaFare = _hoDaFare = f;
@@ -89384,7 +89411,7 @@ body.hd-num-spenti .hd-num{ display:none !important }
   var DF = { voci:[], letto:0, inCarica:false };
   var AREA = { ist:'Istituto', scu:'Servizio Civile', grest:'GREST' };
   /* chiave stabile: i numeri nel testo non contano («3 pagamenti» e «2 pagamenti» sono la stessa notifica) */
-  function chiave(v){ return (v.a || '') + '|' + String(v.t || '').replace(/\d+([.,]\d+)?/g, '#'); }
+  function chiave(v){ return (v.a || '') + (v.p && v.p !== 'ordinario' ? ':' + v.p : '') + '|' + String(v.t || '').replace(/^(Ordinario|Digitale|Agricolo) · /, '').replace(/\d+([.,]\d+)?/g, '#'); }
   function numero(v){ var m = /\d+/.exec(String(v.t || '')); return m ? +m[0] : 1; }
   function voci(){ try{ return (typeof _hoDaFare === 'function') ? (_hoDaFare() || []) : []; }catch(e){ return []; } }
   async function carica(forza){
@@ -89476,10 +89503,14 @@ body.hd-num-spenti .hd-num{ display:none !important }
     var spenti = LS('hd_numerini') === '0'; document.body.classList.toggle('hd-num-spenti', spenti);
     var cnt = {}, ord = { rosso:3, giallo:2, blu:1 };
     /* come la campanella: entrando nel menu le sue cose risultano viste; il numerino torna solo se c'è qualcosa di nuovo */
+    var progOra = ''; try{ progOra = typeof scuProgCorrente === 'function' ? scuProgCorrente() : ''; }catch(e){}
+    var delProg = function(v){ return !v.p || v.p === progOra; };
     try{ var cur = (typeof _activeView !== 'undefined') ? _activeView : ''; if(cur === 'servizio-civile') cur = 'sc:' + (window._scuTab || '');
-      if(cur){ var vv = visti(), qui = DF.voci.filter(function(v){ return destinazione(v) === cur && nuova(v, vv); }); if(qui.length){ segna(qui); campanella(); } } }catch(e){}
+      if(cur){ var vv = visti(), qui = DF.voci.filter(function(v){ return destinazione(v) === cur && nuova(v, vv) && (cur.indexOf('sc:') !== 0 || delProg(v)); }); if(qui.length){ segna(qui); campanella(); } } }catch(e){}
     var Vn = visti();
-    if(!spenti) DF.voci.forEach(function(v){ var d = destinazione(v); if(!d || !nuova(v, Vn)) return; var x = cnt[d] = cnt[d] || { n:0, l:'blu', t:[] }; x.n++; x.t.push(v.t); if((ord[v.l] || 0) > (ord[x.l] || 0)) x.l = v.l; });
+    if(!spenti) DF.voci.forEach(function(v){ var d = destinazione(v); if(!d || !nuova(v, Vn)) return;
+      if(v.p){ var kp = 'scp:' + v.p, xp = cnt[kp] = cnt[kp] || { n:0, l:'blu', t:[] }; xp.n++; xp.t.push(v.t); if((ord[v.l] || 0) > (ord[xp.l] || 0)) xp.l = v.l; if(d.indexOf('sc:') === 0 && !delProg(v)) return; }
+      var x = cnt[d] = cnt[d] || { n:0, l:'blu', t:[] }; x.n++; x.t.push(v.t); if((ord[v.l] || 0) > (ord[x.l] || 0)) x.l = v.l; });
     var metti = function(el, key){
       var x = cnt[key], b = el.querySelector(':scope > .hd-num');
       if(!x){ if(b) b.remove(); return; }
@@ -89490,6 +89521,7 @@ body.hd-num-spenti .hd-num{ display:none !important }
     };
     document.querySelectorAll('#sidebar a[data-view]').forEach(function(a){ metti(a, a.getAttribute('data-view')); });
     document.querySelectorAll('#sidebar a[data-sctab]').forEach(function(a){ metti(a, 'sc:' + a.getAttribute('data-sctab')); });
+    document.querySelectorAll('#sidebar a[data-scprog]').forEach(function(a){ var pp = a.getAttribute('data-scprog'); if(pp === progOra){ var b0 = a.querySelector(':scope > .hd-num'); if(b0) b0.remove(); return; } metti(a, 'scp:' + pp); });
     document.querySelectorAll('.mob-nav-btn').forEach(function(b){ var m = /navigate\('([a-z-]+)'\)/.exec(b.getAttribute('onclick') || '') || /scuVai\('([a-z]+)'\)/.exec(b.getAttribute('onclick') || ''); if(!m) return; metti(b, /scuVai/.test(m[0]) ? 'sc:' + m[1] : m[1]); });
   }
   /* ── striscia «📌 Da vedere qui» in cima al menu: l'elenco preciso di ciò che il numeretto contava ── */
@@ -89501,7 +89533,8 @@ body.hd-num-spenti .hd-num{ display:none !important }
   var _quiFirma = '';
   function striscia(){
     var vec = document.getElementById('hd-qui'), w = staff() ? dove() : null;
-    var L = w ? DF.voci.filter(function(v){ return destinazione(v) === w.d; }) : [];
+    var pO = ''; try{ pO = typeof scuProgCorrente === 'function' ? scuProgCorrente() : ''; }catch(e){}
+    var L = w ? DF.voci.filter(function(v){ return destinazione(v) === w.d && (w.d.indexOf('sc:') !== 0 || !v.p || v.p === pO); }) : [];
     var C = chiusi(), da = L.filter(function(v){ var s = C[w.d + '|' + chiave(v)]; return !s || numero(v) > s; });
     if(!w || !da.length){ if(vec) vec.remove(); _quiFirma = ''; return; }
     var col = { rosso:'#ef4444', giallo:'#f59e0b', blu:'#3b82f6' }, firma = w.d + '#' + L.map(function(v){ return v.l + v.t; }).join('|');
