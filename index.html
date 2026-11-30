@@ -9380,7 +9380,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 30/11/2026 09:53</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57461,7 +57461,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 30/11/2026 09:53 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -68301,7 +68301,8 @@ async function _paScambiRiempi(anim){
 async function scScambiRiempi(){
   var box = document.getElementById('sc-scambi-box'); if (!box) return;
   var d; try { d = await _scambiLeggi(); } catch(e) { box.innerHTML = ''; return; }
-  var tutte = Object.keys(d.richieste).map(function(k){ return d.richieste[k]; });
+  var _opsP = {}; try{ scGetOperatori().forEach(function(o){ _opsP[o.id] = 1; }); }catch(e){}
+  var tutte = Object.keys(d.richieste).map(function(k){ return d.richieste[k]; }).filter(function(q){ return _opsP[q.da] || _opsP[q.a]; });   // solo i volontari del programma aperto
   var daApprovare = tutte.filter(function(q){ return q.stato === 'attesa_olp'; });
   var inAttesa = tutte.filter(function(q){ return q.stato === 'attesa_collega'; });
   _scScambiBadge(daApprovare.length);
@@ -80182,7 +80183,11 @@ function _srqStriscia(){
   }catch(e){ return; }
   if(!giorni.length) return;
   var ops = {}; try{ scGetOperatori().forEach(function(o){ ops[o.id] = o; }); }catch(e){}
-  var lista = _srqTutte().filter(function(x){ return giorni.indexOf(x.ds) >= 0; }).sort(function(a, b){ return a.ds.localeCompare(b.ds) || String(a.creata).localeCompare(String(b.creata)); });
+  // solo le richieste dei volontari del programma aperto (ordinario / digitale / agricolo)
+  var tuttiOps = {}; try{ (getDb().animatori || []).forEach(function(a){ if(a && a.servizioCivile && !a._eliminato) tuttiOps[a.id] = a; }); }catch(e){}
+  var progOra = 'ordinario'; try{ progOra = scuProgCorrente(); }catch(e){}
+  var delProg = function(x){ if(ops[x.op]) return true; return !tuttiOps[x.op] && progOra === 'ordinario'; };   // volontario non più in elenco: resta nell'ordinario
+  var lista = _srqTutte().filter(function(x){ return giorni.indexOf(x.ds) >= 0 && delProg(x); }).sort(function(a, b){ return a.ds.localeCompare(b.ds) || String(a.creata).localeCompare(String(b.creata)); });
   var el = document.createElement('div'); el.id = 'srq-strip';
   var quando = (_scOrariVista === 'mese' ? 'per questo mese' : 'per questa settimana');
   if(!lista.length){
@@ -89499,6 +89504,7 @@ body.hd-num-spenti .hd-num{ display:none !important }
     if(/hoApri(Arretrati|Pagamenti)/.test(c)) return 'ist-servizi';
     return '';
   }
+  var _NUM_ENT = { k:'', t:0 };
   function numerini(){
     var spenti = LS('hd_numerini') === '0'; document.body.classList.toggle('hd-num-spenti', spenti);
     var cnt = {}, ord = { rosso:3, giallo:2, blu:1 };
@@ -89506,7 +89512,10 @@ body.hd-num-spenti .hd-num{ display:none !important }
     var progOra = ''; try{ progOra = typeof scuProgCorrente === 'function' ? scuProgCorrente() : ''; }catch(e){}
     var delProg = function(v){ return !v.p || v.p === progOra; };
     try{ var cur = (typeof _activeView !== 'undefined') ? _activeView : ''; if(cur === 'servizio-civile') cur = 'sc:' + (window._scuTab || '');
-      if(cur){ var vv = visti(), qui = DF.voci.filter(function(v){ return destinazione(v) === cur && nuova(v, vv) && (cur.indexOf('sc:') !== 0 || delProg(v)); }); if(qui.length){ segna(qui); campanella(); } } }catch(e){}
+      /* il numerino non sparisce appena entri: resta finché sei rimasto sulla pagina almeno 10 secondi
+         (il tempo di vedere la striscia «Da vedere qui»), oppure finché non apri la voce o chiudi la striscia */
+      var kEnt = cur + '|' + progOra; if(_NUM_ENT.k !== kEnt){ _NUM_ENT.k = kEnt; _NUM_ENT.t = Date.now(); }
+      if(cur && Date.now() - _NUM_ENT.t >= 10000){ var vv = visti(), qui = DF.voci.filter(function(v){ return destinazione(v) === cur && nuova(v, vv) && (cur.indexOf('sc:') !== 0 || delProg(v)); }); if(qui.length){ segna(qui); campanella(); } } }catch(e){}
     var Vn = visti();
     if(!spenti) DF.voci.forEach(function(v){ var d = destinazione(v); if(!d || !nuova(v, Vn)) return;
       if(v.p){ var kp = 'scp:' + v.p, xp = cnt[kp] = cnt[kp] || { n:0, l:'blu', t:[] }; xp.n++; xp.t.push(v.t); if((ord[v.l] || 0) > (ord[xp.l] || 0)) xp.l = v.l; if(d.indexOf('sc:') === 0 && !delProg(v)) return; }
