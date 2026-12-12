@@ -9,11 +9,11 @@
    I controlli che si ripetono ogni 5 secondi o più (sincronizzazioni, notifiche, aggiornamenti)
    non girano mentre l'app è in sottofondo o il telefono è in tasca: risparmiano batteria, giga e NAS.
    Appena l'app torna visibile, ognuno di quelli saltati riparte subito una volta, poi riprende il suo ritmo.
-   Restano sempre attivi: i rinnovi del blocco di modifica, il totem e le timbrature. */
+   Restano sempre attivi: i rinnovi del blocco di modifica, il ping del tempo reale, il totem e le timbrature. */
 (function(){
   var orig = window.setInterval.bind(window);
   var saltati = new Map(), seq = 0;
-  var SEMPRE = /heartbeat|LOCK_|lock|totem|timbr|_bk|backup/i;
+  var SEMPRE = /heartbeat|LOCK_|lock|totem|timbr|_bk|backup|_ws\b|_ws\.|tipo: 'ping'|WebSocket/i;
   window.setInterval = function(fn, ms){
     var args = Array.prototype.slice.call(arguments, 2);
     if(typeof fn !== 'function' || !(Number(ms) >= 5000)) return orig.apply(window, arguments);
@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 12/12/2026 08:37</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -23455,7 +23455,7 @@ function _eseguiTogglePresenzaAnimatore(animId, data){
   if(!db.presenzeAnimatori[data]) db.presenzeAnimatori[data]={};
   const era = !!db.presenzeAnimatori[data][animId];
   const nuovoValore = !era;
-  const ts = new Date().toISOString();
+  const ts = (typeof _tsPresenza === 'function' ? _tsPresenza() : new Date().toISOString());
   db.presenzeAnimatori[data][animId] = nuovoValore;
   db.presenzeAnimatori[data]['_ts_'+animId] = ts;
   saveStorage();
@@ -23472,7 +23472,7 @@ function _eseguiTogglePresenza(iscId, data){
   const db=getDb();if(!db)return;
   if(!db.presenze[data])db.presenze[data]={};
   db.presenze[data][iscId]=!db.presenze[data][iscId];
-  const ts = new Date().toISOString();
+  const ts = (typeof _tsPresenza === 'function' ? _tsPresenza() : new Date().toISOString());
   db.presenze[data]['_ts_'+iscId]=ts;
 
   // Haptic feedback mobile
@@ -23535,7 +23535,7 @@ function segnaPresenzaMassa(presente){
   if(sqId)isc=isc.filter(i=>i.squadraId===sqId);
   if(!isc.length){showToast('Nessun iscritto da segnare','warning');return;}
   if(!db.presenze[data])db.presenze[data]={};
-  const tsOra = new Date().toISOString();
+  const tsOra = (typeof _tsPresenza === 'function' ? _tsPresenza() : new Date().toISOString());
   isc.forEach(i=>{ db.presenze[data][i.id]=presente; db.presenze[data]['_ts_'+i.id]=tsOra; });
   // Salva localmente e segna pendente — upload solo col pulsante Salva
   saveStorage(true);
@@ -23919,7 +23919,7 @@ function togglePresenzaAnimatore(animId, data) {
   if (!db.presenzeAnimatori[data]) db.presenzeAnimatori[data] = {};
   const era = !!db.presenzeAnimatori[data][animId];
   const nuovoValore = !era;
-  const ts = new Date().toISOString();
+  const ts = (typeof _tsPresenza === 'function' ? _tsPresenza() : new Date().toISOString());
   db.presenzeAnimatori[data][animId] = nuovoValore;
   db.presenzeAnimatori[data]['_ts_' + animId] = ts;
   if (navigator.vibrate) navigator.vibrate(nuovoValore ? 40 : 15);
@@ -32041,6 +32041,11 @@ function initSplashParticles() {
   }
 
   function draw() {
+    const _sp = document.getElementById('splash-screen');
+    if (!_sp || !_sp.isConnected || _sp.classList.contains('hidden') || getComputedStyle(_sp).display === 'none' || getComputedStyle(_sp).visibility === 'hidden') {
+      cancelAnimationFrame(animId); try { obs.disconnect(); } catch(e) {} return;
+    }
+    if (document.hidden) { animId = requestAnimationFrame(draw); return; }
     ctx.clearRect(0, 0, W, H);
     particles.forEach(p => {
       ctx.beginPath();
@@ -47469,8 +47474,10 @@ function _inviaPatchPresenza(dbKey, data, iscId, valore, ts, nomeDbOverride) {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
     body: JSON.stringify({ data, iscId, valore, ts })
-  }).then(r => {
+  }).then(async r => {
     if (!r.ok) throw new Error('PATCH ' + r.status);
+    let _pl = null; try { _pl = await r.clone().json(); } catch(e) {}
+    if (_pl && _pl.ignorato && typeof _presenzaRiallinea === 'function') _presenzaRiallinea(_nomePatch, data, iscId);
     if (_patchPresenzePendenti[dbKey] && _patchPresenzePendenti[dbKey][data] && _patchPresenzePendenti[dbKey][data][iscId]) {
       delete _patchPresenzePendenti[dbKey][data][iscId];
       if (!Object.keys(_patchPresenzePendenti[dbKey][data]).length) delete _patchPresenzePendenti[dbKey][data];
@@ -57600,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 12/12/2026 08:37 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -58386,6 +58393,28 @@ function _paEliminaPatchPendenteSeUguale(dbKey, data, iscId, ts){
   }catch(_e){}
 }
 
+window._NAS_OFFSET_MS = window._NAS_OFFSET_MS || 0;
+function _tsPresenza(){ return new Date(Date.now() + (window._NAS_OFFSET_MS || 0)).toISOString(); }
+async function _misuraOrologioNas(){ try{ var t0 = Date.now(); var r = await fetch(NAS_URL + '/api/health', { cache: 'no-store' }); var t1 = Date.now(); if(!r.ok) return; var j = await r.json(); var srv = Date.parse(j && j.timestamp); if(!srv) return; if(t1 - t0 > 5000) return; var off = srv - Math.round((t0 + t1) / 2); window._NAS_OFFSET_MS = Math.abs(off) < 1500 ? 0 : off; if(window._NAS_OFFSET_MS) console.log('🕒 Orologio del dispositivo corretto di', Math.round(off/1000), 's rispetto al NAS'); }catch(e){} }
+setTimeout(_misuraOrologioNas, 4000);
+setInterval(_misuraOrologioNas, 30 * 60 * 1000);
+function _presenzaRiallinea(nomeDb, data, iscId){
+  return nasFetch(NAS_URL + '/api/db/' + encodeURIComponent(nomeDb) + '/presenze?data=' + encodeURIComponent(data), { headers: { 'Content-Type': 'application/json; charset=utf-8' } })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(j){
+      if(!j || !j.presenze) return;
+      var chiave = Object.keys(APP.databases || {}).find(function(k){ return getDbKey(k) === getDbKey(nomeDb); }) || APP.currentDb;
+      var db = APP.databases && APP.databases[chiave]; if(!db) return;
+      if(!db.presenze) db.presenze = {}; if(!db.presenze[data]) db.presenze[data] = {};
+      db.presenze[data][iscId] = !!j.presenze[iscId];
+      if(j.presenze['_ts_' + iscId]) db.presenze[data]['_ts_' + iscId] = j.presenze['_ts_' + iscId];
+      try{ var dk = getDbKey(nomeDb); if(typeof _patchPresenzePendenti !== 'undefined' && _patchPresenzePendenti[dk] && _patchPresenzePendenti[dk][data]) { delete _patchPresenzePendenti[dk][data][iscId]; if(typeof _pendPersisti === 'function') _pendPersisti(); } }catch(e){}
+      try{ var pa = document.getElementById('portale-animatore'); if(pa && pa.style.display !== 'none' && typeof paRenderPresenze === 'function') paRenderPresenze(); }catch(e){}
+      try{ if(typeof renderPresenze === 'function' && document.querySelector('#view-presenze.active')) renderPresenze(); }catch(e){}
+      try{ if(typeof showToast === 'function') showToast('↻ Presenza già cambiata da un altro dispositivo: mostro quella aggiornata', 'info'); }catch(e){}
+    }).catch(function(){});
+}
+
 function _paInviaPatchPresenzaLive(dbKey, data, iscId, valore, ts, nomeDbNas){
   var nomePatch = nomeDbNas || (typeof _nomeDbPerUrl === 'function' ? _nomeDbPerUrl() : (APP && APP.currentDb) || 'main');
   return nasFetch(NAS_URL + '/api/db/' + encodeURIComponent(nomePatch) + '/presenze', {
@@ -58397,6 +58426,7 @@ function _paInviaPatchPresenzaLive(dbKey, data, iscId, valore, ts, nomeDbNas){
     return r.json().catch(function(){ return null; });
   }).then(function(payload){
     _paEliminaPatchPendenteSeUguale(dbKey, data, iscId, ts);
+    if(payload && payload.ignorato){ _presenzaRiallinea(nomePatch, data, iscId); return payload; }
     try{
       var chiaveLocale = Object.keys(APP.databases||{}).find(function(k){ return getDbKey(k)===getDbKey(nomePatch); }) || APP.currentDb || nomePatch;
       var nuovoTs = (payload && (payload.aggiornato || payload.updated_at)) || new Date().toISOString();
@@ -58443,7 +58473,7 @@ async function paTogglePres(iscId,data,_forza){
     }
   }
 
-  var ts = new Date().toISOString();
+  var ts = (typeof _tsPresenza === 'function' ? _tsPresenza() : new Date().toISOString());
   var status = document.getElementById('pa-invia-status');
 
   // Aggiorna subito SOLO la memoria della pagina: niente localStorage e niente upload completo.
