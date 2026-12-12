@@ -9380,7 +9380,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 30/11/2026 10:00</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -45730,116 +45730,213 @@ function _scStatoGiorno(sc, opId, ds){
   return { tipoG: tipoG, nTimb: timb.length, etichetta: etichetta, elenco: elenco, timb: timb };
 }
 
+/* ── TIMBRATURA MANUALE (dic 2026) ──
+   Due modi:
+   - "Completa la giornata" (predefinito): aggiunge solo quello che manca, non cancella niente.
+   - "Sostituisci la giornata": cancella le timbrature del giorno e scrive quelle nuove.
+   Ogni volontario ha le sue spunte ▶ entrata / ■ uscita. Il salvataggio passa come sempre
+   dal registro protetto (bozza + SALVA). */
+function _scTMOra(ts){ return new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}); }
+function _scTMAnalizza(st){
+  const ent = st.timb.filter(function(t){ return t.tipo==='entrata'; });
+  const usc = st.timb.filter(function(t){ return t.tipo!=='entrata'; });
+  let caso, cE = null, cU = null;
+  if(!st.timb.length) caso = 'vuota';
+  else if(ent.length > usc.length){ caso = 'manca_u'; cE = _scTMOra(ent[ent.length-1].ts); }
+  else if(usc.length > ent.length){ caso = 'manca_e'; cU = _scTMOra(usc[0].ts); }
+  else caso = 'completa';
+  return { caso: caso, cE: cE, cU: cU };
+}
+function _scTMStile(){
+  if(document.getElementById('sc-tm-css')) return;
+  const s = document.createElement('style'); s.id = 'sc-tm-css';
+  s.textContent = `
+  .stm-box{max-width:min(660px,96vw)!important;width:96vw;box-sizing:border-box}
+  .stm-box button.ic{min-height:0!important;min-width:0!important;height:22px!important;width:22px!important;padding:0!important;line-height:22px!important;box-shadow:none!important}
+  .stm-box .stm-mode button{min-height:0!important}
+  .stm-box .stm-p input{min-height:0!important;height:28px!important;font-size:14px!important;padding:0 2px!important;width:84px!important;border:0!important;box-shadow:none!important;background:transparent!important}
+  .stm-box .stm-base input{min-height:0!important;height:36px!important;font-size:14px!important}
+  .stm-mode{display:flex;background:#eef2f8;border-radius:12px;padding:4px;gap:4px;margin-bottom:8px}
+  .stm-mode button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:9px;font-size:12.5px;font-weight:800;color:#5a6b85;cursor:pointer}
+  .stm-mode button.on{background:#fff;color:#1f4580;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .stm-hint{font-size:11px;font-weight:700;border-radius:9px;padding:7px 10px;margin-bottom:10px}
+  .stm-hint.ok{color:#2e7d32;background:#e8f5e9}.stm-hint.warn{color:#b0472b;background:#fdecea}
+  .stm-base{display:flex;gap:8px;align-items:center;background:var(--bg,#f6f7f9);border-radius:12px;padding:9px 10px;margin-bottom:10px;flex-wrap:wrap}
+  .stm-base b{font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.4px;margin-right:auto}
+  .stm-base input{width:104px;padding:7px 8px;border:1.5px solid var(--border,#dfe3ea);border-radius:9px;font-weight:800;font-size:13px}
+  .stm-base button{border:0;font-size:11.5px;font-weight:800;color:#1f4580;background:#e3ebf7;border-radius:8px;padding:8px 10px;cursor:pointer}
+  .stm-sel{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#1f4580;margin:4px 2px 6px}
+  .stm-list{border:1px solid var(--border,#eceff3);border-radius:12px;max-height:46vh;overflow-y:auto}
+  .stm-r{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--border,#f0f2f5)}
+  .stm-r.off .stm-nome,.stm-r.off .stm-pw{opacity:.45}
+  .stm-r input.stm-chk{width:20px;height:20px;accent-color:#1f4580;cursor:pointer;margin:0}
+  .stm-nome{min-width:0}.stm-n{font-weight:800;font-size:13px}.stm-st{font-size:10.5px;font-weight:700;margin-top:2px}
+  .stm-pw{display:flex;gap:6px}
+  .stm-p{display:flex;align-items:center;gap:5px;border:1.5px solid var(--border,#dfe3ea);border-radius:10px;padding:3px 6px 3px 4px;background:#fff;min-height:34px}
+  .stm-p button.ic{width:22px;height:22px;border-radius:6px;border:0;color:#fff;font-size:10px;cursor:pointer;flex-shrink:0;padding:0}
+  .stm-p.e button.ic{background:#2e7d32}.stm-p.u button.ic{background:#c62828}
+  .stm-p input{width:78px;border:0;font-weight:800;font-size:13px;padding:2px;background:transparent}
+  .stm-p .tg{font-size:9.5px;font-weight:900;padding:2px 6px;border-radius:6px;background:#e3ebf7;color:#1f4580;white-space:nowrap}
+  .stm-p.has{background:#f1f8f1;border-color:#cfe5cf;color:#4f7f4f;font-weight:800;font-size:13px}
+  .stm-p.has .tg{background:#e8f5e9;color:#2e7d32}.stm-p.has button.ic{cursor:default;opacity:.85}
+  .stm-p.no{border-style:dashed;background:#fafbfc}.stm-p.no button.ic{background:#cfd5de}.stm-p.no input{color:#b0b7c3;text-decoration:line-through}
+  .stm-p.dis{opacity:.5}
+  .stm-leg{font-size:10.5px;color:#8a93a3;font-weight:700;margin-top:8px}
+  @media(max-width:520px){.stm-box{width:96vw;padding-left:12px!important;padding-right:12px!important}.stm-r{grid-template-columns:24px 1fr;row-gap:7px;padding:9px 8px}.stm-pw{grid-column:2}.stm-p{padding:3px 5px 3px 4px}.stm-p:not(.has) .tg{display:none}.stm-p input{width:74px;font-size:14px}.stm-base b{width:100%}.stm-base input{flex:1;min-width:0}.stm-mode button{font-size:11.5px;padding:9px 4px}}
+  `;
+  document.head.appendChild(s);
+}
+
 function scAggiungTimbratura(){
   const ops = scGetOperatori();
   const dp = document.getElementById('sc-pres-data');
   const data = dp?.value || scDataLocale(new Date());
   if(!ops.length){ showToast('Nessun volontario SCU','warning'); return; }
   const sc = scGetDb(); if(!sc) return;
-
+  _scTMStile();
   const _dp = data.split('-');
   const dataLabel = new Date(parseInt(_dp[0]), parseInt(_dp[1])-1, parseInt(_dp[2]))
     .toLocaleDateString('it-IT',{weekday:'long', day:'numeric', month:'long', year:'numeric'});
 
-  const righe = ops.map(function(op){
+  const righe = {};
+  ops.forEach(function(op){
     const st = _scStatoGiorno(sc, op.id, data);
-    let nota, colore;
-    if(st.etichetta){ nota = st.etichetta + (st.nTimb ? ' · '+st.elenco : ''); colore = '#e65100'; }
-    else if(st.nTimb){ nota = 'già: ' + st.elenco; colore = '#c62828'; }
-    else { nota = 'nessuna timbratura'; colore = '#9e9e9e'; }
-    return `<div style="display:flex;align-items:center;gap:8px;padding:9px 8px;border-bottom:1px solid var(--border,#eee)">
-      <input type="checkbox" class="sc-tm-chk" data-op="${op.id}" onchange="_scTMRiga(this)" style="width:20px;height:20px;accent-color:#1f4580;cursor:pointer;flex-shrink:0">
-      <div style="flex:1;min-width:0">
-        <div style="font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(op.cognome||'')} ${escapeHtml(op.nome||'')}</div>
-        <div style="font-size:10px;font-weight:700;color:${colore};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(nota)}</div>
-      </div>
-      <input type="time" class="sc-tm-e" data-op="${op.id}" disabled style="width:92px;padding:6px;border:1.5px solid var(--border,#e0e0e0);border-radius:8px;font-size:12px;font-weight:700;background:#fafafa">
-      <input type="time" class="sc-tm-u" data-op="${op.id}" disabled style="width:92px;padding:6px;border:1.5px solid var(--border,#e0e0e0);border-radius:8px;font-size:12px;font-weight:700;background:#fafafa">
-    </div>`;
-  }).join('');
+    righe[op.id] = { op: op, st: st, an: _scTMAnalizza(st), sel: false,
+      e: { on: true, v: '08:00' }, u: { on: true, v: '13:00' } };
+  });
+  window._scTM = { data: data, modo: 'completa', righe: righe, ordine: ops.map(function(o){ return o.id; }) };
 
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay open';
-  overlay.innerHTML = `<div class="modal-box" style="max-width:620px;width:96vw">
+  overlay.innerHTML = `<div class="modal-box stm-box">
     <div class="modal-title">➕ Timbratura manuale</div>
     <div style="font-size:12px;font-weight:800;color:var(--text-muted,#888);margin:-6px 0 12px;text-transform:capitalize">${dataLabel}</div>
-
-    <div style="background:var(--bg,#f7f7f7);border-radius:12px;padding:12px;margin-bottom:12px">
-      <div style="font-size:11px;font-weight:900;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px">Orario base — si applica a tutti i selezionati</div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
-        <label style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:13px;cursor:pointer">
-          <input type="checkbox" id="sc-tm-usa-e" checked onchange="_scTMApplicaBase()" style="width:18px;height:18px;accent-color:#2e7d32;cursor:pointer">▶ Entrata
-        </label>
-        <input type="time" id="sc-tm-base-e" value="08:00" onchange="_scTMApplicaBase()" style="width:110px;padding:9px;border:1.5px solid var(--border,#e0e0e0);border-radius:10px;font-size:14px;font-weight:800">
-        <label style="display:flex;align-items:center;gap:7px;font-weight:800;font-size:13px;cursor:pointer;margin-left:6px">
-          <input type="checkbox" id="sc-tm-usa-u" checked onchange="_scTMApplicaBase()" style="width:18px;height:18px;accent-color:#c62828;cursor:pointer">■ Uscita
-        </label>
-        <input type="time" id="sc-tm-base-u" value="13:00" onchange="_scTMApplicaBase()" style="width:110px;padding:9px;border:1.5px solid var(--border,#e0e0e0);border-radius:10px;font-size:14px;font-weight:800">
-      </div>
-      <div style="font-size:10.5px;color:#999;font-weight:700;margin-top:8px">Puoi ritoccare l'orario del singolo volontario nella lista. Togli la spunta per non registrare quella timbratura.</div>
+    <div class="stm-mode">
+      <button type="button" id="stm-m-completa" onclick="_scTMModo('completa')">✚ Completa la giornata</button>
+      <button type="button" id="stm-m-sostituisci" onclick="_scTMModo('sostituisci')">↻ Sostituisci la giornata</button>
     </div>
-
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
-      <label style="display:flex;align-items:center;gap:8px;font-weight:900;font-size:12px;cursor:pointer;color:#1f4580">
-        <input type="checkbox" id="sc-tm-tutti" onchange="_scTMTutti(this.checked)" style="width:19px;height:19px;accent-color:#1f4580;cursor:pointer">Seleziona tutti
-      </label>
-      <span id="sc-tm-conta" style="font-size:11px;font-weight:800;color:#888">0 selezionati</span>
+    <div id="stm-hint" class="stm-hint ok"></div>
+    <div class="stm-base"><b>Orario proposto</b>
+      <input type="time" id="sc-tm-base-e" value="08:00" aria-label="Entrata proposta">
+      <input type="time" id="sc-tm-base-u" value="13:00" aria-label="Uscita proposta">
+      <button type="button" onclick="_scTMApplicaBase()">Applica a tutti</button>
     </div>
-
-    <div style="max-height:44vh;overflow-y:auto;border:1px solid var(--border,#eee);border-radius:12px">${righe}</div>
-
-    <div style="background:#fff8e1;border-radius:10px;padding:9px 12px;font-size:11px;font-weight:700;color:#b0872b;margin-top:12px">
-      ⚠️ Per i volontari che quel giorno hanno già timbrature, quelle esistenti vengono sostituite.
+    <div class="stm-sel">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="sc-tm-tutti" onchange="_scTMTutti(this.checked)" style="width:19px;height:19px;accent-color:#1f4580;cursor:pointer">Seleziona tutti</label>
+      <span id="sc-tm-conta" style="color:#888;font-weight:800;font-size:11px">0 selezionati</span>
     </div>
-
+    <div class="stm-list" id="stm-list"></div>
+    <div class="stm-leg">Tocca ▶ o ■ su una riga per includere o escludere quella timbratura. Le timbrature segnate «c'è» restano come sono.</div>
     <div class="flex gap-2 mt-2">
-      <button class="btn btn-teal" onclick="scConfermaManualeModal('${data}')">💾 Salva</button>
+      <button class="btn btn-teal" id="stm-salva" style="flex:1" onclick="scConfermaManualeModal('${data}')">💾 Salva</button>
       <button class="btn btn-gray" onclick="closeModal_sc()">Annulla</button>
     </div></div>`;
   document.body.appendChild(overlay);
   window._scOverlay = overlay;
-  _scTMApplicaBase();
+  _scTMModo('completa');
 }
 
-/* Abilita o disabilita i campi orario di una riga secondo la sua spunta */
-function _scTMRiga(chk){
-  const op = chk.dataset.op;
-  const e = document.querySelector('.sc-tm-e[data-op="'+op+'"]');
-  const u = document.querySelector('.sc-tm-u[data-op="'+op+'"]');
-  const usaE = document.getElementById('sc-tm-usa-e')?.checked;
-  const usaU = document.getElementById('sc-tm-usa-u')?.checked;
-  if(e){ e.disabled = !(chk.checked && usaE); e.style.background = e.disabled ? '#fafafa' : '#fff'; }
-  if(u){ u.disabled = !(chk.checked && usaU); u.style.background = u.disabled ? '#fafafa' : '#fff'; }
+/* Cosa verrà scritto per una riga: { e:'08:00'|null, u:'13:00'|null } */
+function _scTMPiano(r, modo){
+  if(!r.sel) return { e: null, u: null };
+  const completa = modo === 'completa';
+  const eBloc = completa && r.an.caso === 'manca_e';   // c'è già l'uscita: si aggiunge solo l'entrata
+  const uBloc = completa && r.an.caso === 'manca_u';   // c'è già l'entrata: si aggiunge solo l'uscita
+  return {
+    e: (!uBloc && r.e.on && r.e.v) ? r.e.v : null,
+    u: (!eBloc && r.u.on && r.u.v) ? r.u.v : null
+  };
+}
+
+function _scTMModo(modo){
+  const T = window._scTM; if(!T) return;
+  T.modo = modo;
+  ['completa','sostituisci'].forEach(function(m){ const b = document.getElementById('stm-m-'+m); if(b) b.classList.toggle('on', m===modo); });
+  const h = document.getElementById('stm-hint');
+  if(h){
+    h.className = 'stm-hint ' + (modo==='completa' ? 'ok' : 'warn');
+    h.textContent = modo==='completa'
+      ? 'Aggiunge solo quello che manca. Le timbrature già presenti restano.'
+      : '⚠️ Le timbrature già presenti quel giorno per i volontari selezionati vengono cancellate e sostituite da quelle nuove.';
+  }
+  _scTMRender();
+}
+
+function _scTMRender(){
+  const T = window._scTM; if(!T) return;
+  const completa = T.modo === 'completa';
+  const html = T.ordine.map(function(id){
+    const r = T.righe[id], st = r.st, an = r.an;
+    let nota, colore;
+    if(st.etichetta){ nota = st.etichetta.replace(/^\S+\s/,'') + (st.nTimb ? ' · ' + st.elenco : ''); colore = '#e65100'; }
+    else if(!completa && st.nTimb){ nota = 'verranno sostituite: ' + st.elenco; colore = '#c62828'; }
+    else if(an.caso === 'manca_u'){ nota = 'manca l\'uscita'; colore = '#e65100'; }
+    else if(an.caso === 'manca_e'){ nota = 'manca l\'entrata'; colore = '#e65100'; }
+    else if(an.caso === 'completa'){ nota = 'completa ' + st.elenco + (r.sel ? ' · aggiungi un altro turno' : ''); colore = '#2e7d32'; }
+    else { nota = 'nessuna timbratura'; colore = '#9e9e9e'; }
+    const pill = function(k){
+      const isE = k === 'e', ico = isE ? '▶' : '■';
+      const has = completa && ((isE && an.caso === 'manca_u') || (!isE && an.caso === 'manca_e'));
+      if(has){
+        return `<div class="stm-p ${k} has"><button type="button" class="ic" tabindex="-1">${ico}</button>${isE ? an.cE : an.cU}<span class="tg">c'è</span></div>`;
+      }
+      const v = r[k], on = v.on;
+      return `<div class="stm-p ${k}${on ? '' : ' no'}${r.sel ? '' : ' dis'}">
+        <button type="button" class="ic" title="${on ? 'Escludi' : 'Includi'}" onclick="_scTMToggle('${id}','${k}')">${ico}</button>
+        <input type="time" class="sc-tm-${k}" data-op="${id}" value="${v.v}" ${(r.sel && on) ? '' : 'disabled'} onchange="_scTMVal('${id}','${k}',this.value)">
+        <span class="tg">${on ? (completa ? 'aggiungi' : 'nuova') : 'no'}</span></div>`;
+    };
+    return `<div class="stm-r${r.sel ? '' : ' off'}">
+      <input type="checkbox" class="stm-chk sc-tm-chk" data-op="${id}" ${r.sel ? 'checked' : ''} onchange="_scTMRiga(this)">
+      <div class="stm-nome"><div class="stm-n">${escapeHtml(r.op.cognome||'')} ${escapeHtml(r.op.nome||'')}</div><div class="stm-st" style="color:${colore}">${escapeHtml(nota)}</div></div>
+      <div class="stm-pw">${pill('e')}${pill('u')}</div></div>`;
+  }).join('');
+  const L = document.getElementById('stm-list'); if(L) L.innerHTML = html;
   _scTMConta();
 }
 
+function _scTMRiga(chk){ const T = window._scTM; if(!T) return; T.righe[chk.dataset.op].sel = chk.checked; _scTMRender(); }
+function _scTMToggle(id, k){ const T = window._scTM; if(!T) return; const r = T.righe[id]; if(!r.sel){ r.sel = true; r[k].on = true; } else r[k].on = !r[k].on; _scTMRender(); }
+function _scTMVal(id, k, v){ const T = window._scTM; if(!T) return; T.righe[id][k].v = v; _scTMConta(); }
+
 function _scTMConta(){
-  const n = document.querySelectorAll('.sc-tm-chk:checked').length;
-  const el = document.getElementById('sc-tm-conta');
-  if(el) el.textContent = n + (n===1 ? ' selezionato' : ' selezionati');
+  const T = window._scTM; if(!T) return;
+  let nv = 0, nt = 0;
+  T.ordine.forEach(function(id){ const p = _scTMPiano(T.righe[id], T.modo); const c = (p.e ? 1 : 0) + (p.u ? 1 : 0); if(T.righe[id].sel){ nv++; nt += c; } });
+  const el = document.getElementById('sc-tm-conta'); if(el) el.textContent = nv + (nv===1 ? ' selezionato' : ' selezionati');
+  const b = document.getElementById('stm-salva');
+  if(b) b.textContent = nv ? '💾 Salva ' + nv + (nv===1 ? ' volontario' : ' volontari') + ' · ' + nt + (nt===1 ? ' timbratura' : ' timbrature') : '💾 Salva';
 }
 
+/* "Seleziona tutti": solo chi ha qualcosa da completare (non chi è già completo o in permesso/malattia) */
 function _scTMTutti(attivo){
-  document.querySelectorAll('.sc-tm-chk').forEach(function(c){ c.checked = attivo; _scTMRiga(c); });
+  const T = window._scTM; if(!T) return;
+  T.ordine.forEach(function(id){
+    const r = T.righe[id];
+    if(!attivo){ r.sel = false; return; }
+    const libero = r.st.tipoG === 'normale' && (T.modo === 'sostituisci' || r.an.caso !== 'completa');
+    if(libero) r.sel = true;
+  });
+  _scTMRender();
 }
 
-/* Ricopia l'orario base su tutte le righe */
+/* Ricopia l'orario proposto su tutte le timbrature da inserire */
 function _scTMApplicaBase(){
-  const be = document.getElementById('sc-tm-base-e');
-  const bu = document.getElementById('sc-tm-base-u');
-  const usaE = document.getElementById('sc-tm-usa-e')?.checked;
-  const usaU = document.getElementById('sc-tm-usa-u')?.checked;
-  document.querySelectorAll('.sc-tm-e').forEach(function(i){ i.value = usaE ? (be?.value||'') : ''; });
-  document.querySelectorAll('.sc-tm-u').forEach(function(i){ i.value = usaU ? (bu?.value||'') : ''; });
-  document.querySelectorAll('.sc-tm-chk').forEach(function(c){ _scTMRiga(c); });
+  const T = window._scTM; if(!T) return;
+  const be = document.getElementById('sc-tm-base-e')?.value || '';
+  const bu = document.getElementById('sc-tm-base-u')?.value || '';
+  T.ordine.forEach(function(id){ const r = T.righe[id]; if(be) r.e.v = be; if(bu) r.u.v = bu; });
+  _scTMRender();
 }
 
 function closeModal_sc(){ if(window._scOverlay){ window._scOverlay.remove(); window._scOverlay=null; } }
 
 async function scConfermaManualeModal(data){
   const sc = scGetDb(); if(!sc) return;
-  const selezionate = Array.from(document.querySelectorAll('.sc-tm-chk:checked'));
-  if(!selezionate.length){ showToast('Seleziona almeno un operatore','warning'); return; }
+  const T = window._scTM; if(!T) return;
+  const modo = T.modo, completa = modo === 'completa';
+  const selezionate = T.ordine.filter(function(id){ return T.righe[id].sel; });
+  if(!selezionate.length){ showToast('Seleziona almeno un volontario','warning'); return; }
 
   const db = getDb();
   const nomeDi = function(id){
@@ -45855,38 +45952,37 @@ async function scConfermaManualeModal(data){
   // Validazione riga per riga
   const piano = [];
   let errore = null;
-  selezionate.forEach(function(chk){
+  selezionate.forEach(function(opId){
     if(errore) return;
-    const opId = chk.dataset.op;
-    const oraE = (document.querySelector('.sc-tm-e[data-op="'+opId+'"]')||{}).value || '';
-    const oraU = (document.querySelector('.sc-tm-u[data-op="'+opId+'"]')||{}).value || '';
-    if(!oraE && !oraU){ errore = 'Nessun orario indicato per '+nomeDi(opId); return; }
-    if(oraE && oraU && oraU <= oraE){ errore = nomeDi(opId)+': l\'uscita ('+oraU+') non è successiva all\'entrata ('+oraE+')'; return; }
-    piano.push({ opId: opId, oraE: oraE, oraU: oraU, stato: _scStatoGiorno(sc, opId, data) });
+    const r = T.righe[opId], p = _scTMPiano(r, modo), nome = nomeDi(opId);
+    if(!p.e && !p.u){ errore = nome + ': nessuna timbratura da inserire (riattiva ▶ o ■, oppure togli la spunta)'; return; }
+    if(p.e && p.u && p.u <= p.e){ errore = nome + ': l\'uscita (' + p.u + ') non è dopo l\'entrata (' + p.e + ')'; return; }
+    if(completa && r.an.caso === 'manca_u' && p.u && p.u <= r.an.cE){ errore = nome + ': l\'uscita (' + p.u + ') non è dopo l\'entrata già presente (' + r.an.cE + ')'; return; }
+    if(completa && r.an.caso === 'manca_e' && p.e && p.e >= r.an.cU){ errore = nome + ': l\'entrata (' + p.e + ') non è prima dell\'uscita già presente (' + r.an.cU + ')'; return; }
+    piano.push({ opId: opId, oraE: p.e, oraU: p.u, stato: r.st, an: r.an });
   });
   if(errore){ showToast(errore, 'warning'); return; }
 
   // Riepilogo prima di scrivere
-  const daSostituire = piano.filter(function(r){ return r.stato.nTimb > 0; });
+  const daSostituire = completa ? [] : piano.filter(function(r){ return r.stato.nTimb > 0; });
   const marcati = piano.filter(function(r){ return r.stato.tipoG !== 'normale'; });
-  let testo = 'Confermi l\'inserimento del ' + data.split('-').reverse().join('/') + '?\n\n';
+  let testo = (completa ? 'Aggiungo queste timbrature' : 'Sostituisco le timbrature') + ' del ' + data.split('-').reverse().join('/') + '?\n\n';
   piano.forEach(function(r){
-    testo += '• ' + nomeDi(r.opId) + '   ' + (r.oraE ? '▶'+r.oraE : '—') + '  ' + (r.oraU ? '■'+r.oraU : '—') + '\n';
+    const nuove = [r.oraE ? '▶' + r.oraE : '', r.oraU ? '■' + r.oraU : ''].filter(Boolean).join('  ');
+    testo += '• ' + nomeDi(r.opId) + '   ' + (completa ? '+ ' : '') + nuove + (completa && r.stato.nTimb ? '   (restano: ' + r.stato.elenco + ')' : '') + '\n';
   });
   if(daSostituire.length){
-    testo += '\nATTENZIONE: per ' + daSostituire.length + ' volontario/i le timbrature già presenti quel giorno verranno SOSTITUITE:\n';
+    testo += '\nATTENZIONE: per ' + daSostituire.length + ' volontario/i le timbrature già presenti quel giorno verranno CANCELLATE:\n';
     daSostituire.forEach(function(r){ testo += '  - ' + nomeDi(r.opId) + ' (' + r.stato.elenco + ')\n'; });
   }
-  if(marcati.length){
-    testo += '\nNota: ' + marcati.length + ' volontario/i hanno quel giorno marcato come malattia o permesso.\n';
-  }
+  if(marcati.length) testo += '\nNota: ' + marcati.length + ' volontario/i hanno quel giorno segnato come malattia o permesso.\n';
   if(!await xConferma(testo)) return;
 
   // Scrittura
   let creati = 0, sostituiti = 0;
   piano.forEach(function(r){
     if(!sc.timbrature[r.opId]) sc.timbrature[r.opId] = [];
-    if(r.stato.nTimb > 0){
+    if(!completa && r.stato.nTimb > 0){
       const rimosse = sc.timbrature[r.opId].filter(function(t){ return t.ts.startsWith(data); });
       _scRegistraEliminazione(sc, rimosse);
       sc.timbrature[r.opId] = sc.timbrature[r.opId].filter(function(t){ return !t.ts.startsWith(data); });
@@ -45898,7 +45994,7 @@ async function scConfermaManualeModal(data){
   });
 
   saveStorage(); closeModal_sc(); scRenderPresenze(); scRenderOperatori(); scAggiornaStat();
-  showToast(creati + ' timbrature registrate per ' + piano.length + ' volontario/i'
+  showToast(creati + ' timbrature ' + (completa ? 'aggiunte' : 'registrate') + ' per ' + piano.length + ' volontario/i'
     + (sostituiti ? ' (' + sostituiti + ' giornata/e sostituita/e)' : ''), 'success');
 }
 function scInitPresenze(){
@@ -57461,7 +57557,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 30/11/2026 10:00 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
