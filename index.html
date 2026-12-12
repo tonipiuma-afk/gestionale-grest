@@ -4,6 +4,36 @@
 <meta charset="UTF-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<script id="pausa-sottofondo-2026">
+/* ═══ PAUSA IN SOTTOFONDO (dic 2026) ═══
+   I controlli che si ripetono ogni 5 secondi o più (sincronizzazioni, notifiche, aggiornamenti)
+   non girano mentre l'app è in sottofondo o il telefono è in tasca: risparmiano batteria, giga e NAS.
+   Appena l'app torna visibile, ognuno di quelli saltati riparte subito una volta, poi riprende il suo ritmo.
+   Restano sempre attivi: i rinnovi del blocco di modifica, il totem e le timbrature. */
+(function(){
+  var orig = window.setInterval.bind(window);
+  var saltati = new Map(), seq = 0;
+  var SEMPRE = /heartbeat|LOCK_|lock|totem|timbr|_bk|backup/i;
+  window.setInterval = function(fn, ms){
+    var args = Array.prototype.slice.call(arguments, 2);
+    if(typeof fn !== 'function' || !(Number(ms) >= 5000)) return orig.apply(window, arguments);
+    var src = ''; try{ src = Function.prototype.toString.call(fn).slice(0, 4000); }catch(e){}
+    if(SEMPRE.test(src)) return orig.apply(window, arguments);
+    var id = ++seq;
+    var run = function(){ try{ fn.apply(window, args); }catch(e){ console.warn('[pausa] controllo', e); } };
+    var h = orig(function(){ if(document.hidden){ saltati.set(id, run); return; } run(); }, ms);
+    run._h = h;
+    return h;
+  };
+  var oc = window.clearInterval.bind(window);
+  window.clearInterval = function(h){ saltati.forEach(function(r, k){ if(r._h === h) saltati.delete(k); }); return oc(h); };
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden || !saltati.size) return;
+    var lista = Array.from(saltati.values()); saltati.clear();
+    lista.forEach(function(r, i){ setTimeout(r, 150 + i * 120); });   // uno alla volta, senza ingolfare
+  });
+})();
+</script>
 <script id="pass-nas">
 /* ═══ PASS D'ACCESSO AL NAS — TAPPA 1 (solo registro, non blocca niente) ═══
    Dopo l'accesso il gestionale chiede al NAS un "pass" personale (POST /api/login) e lo allega
@@ -9380,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 12/12/2026 08:24</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -30904,7 +30934,7 @@ async function eseguiBackupLocalePC(tipo='automatico'){
     const now = new Date();
     const pad = n => String(n).padStart(2,'0');
     const dataOra = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
-    const nomeFile = `GREST_Backup_${dataOra}.json`;
+    const nomeFile = `Backup_Completo_${dataOra}.json`;
     // Includi preiscrizioni nel backup PC
     let _preiscrBackupPc = [];
     try {
@@ -31046,7 +31076,7 @@ async function esportaBackup(){
   const a=document.createElement('a');
   const dataOra=new Date().toISOString().slice(0,19).replace(/:/g,'-');
   a.href=url;
-  a.download=`GREST_Backup_${dataOra}.json`;
+  a.download=`Backup_Completo_${dataOra}.json`;
   a.click();
   URL.revokeObjectURL(url);
   
@@ -50641,7 +50671,7 @@ function _wsConnetti() {
               // senza bisogno di riloggarsi
               try {
                 if (AUTH.currentUser) {
-                  scaricaUtentiDaCloud().then(function(_uNas) {
+                  scaricaUtentiLeggero().then(function(_uNas) {
                     if (!_uNas || !_uNas.data || !_uNas.data.utenti) return;
                     APP.utenti = _uNas.data.utenti;
                     APP._utentiDaCache = false;
@@ -51552,6 +51582,18 @@ let _onlinePanelJustOpened = false;
 let _ultimoSyncUtenti = null;
 
 
+// Aggiornamento "leggero" della lista utenti per i controlli che si ripetono: al massimo ogni 5 minuti
+// e mai con l'app in sottofondo (prima ogni portale aperto la scaricava intera, con le foto, ogni 45 s
+// e a ogni modifica del database). Login e aperture usano ancora scaricaUtentiDaCloud(), sempre fresca.
+var _UT_LEGG = { ultimo: 0, inCorso: null };
+function scaricaUtentiLeggero(){
+  if (document.hidden) return Promise.resolve(null);
+  if (_UT_LEGG.inCorso) return _UT_LEGG.inCorso;
+  if (Date.now() - _UT_LEGG.ultimo < 5 * 60 * 1000) return Promise.resolve(null);
+  _UT_LEGG.ultimo = Date.now();
+  _UT_LEGG.inCorso = scaricaUtentiDaCloud().finally(function(){ _UT_LEGG.inCorso = null; });
+  return _UT_LEGG.inCorso;
+}
 async function scaricaUtentiDaCloud() {
   try {
     const res = await nasFetch(`${NAS_URL}/api/utenti`, { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
@@ -51561,6 +51603,7 @@ async function scaricaUtentiDaCloud() {
     const utenti = Array.isArray(payload) ? payload : (payload.utenti || []);
     const aggiornato = Array.isArray(payload) ? null : (payload.aggiornato || null);
     if (!utenti || utenti.length === 0) return null;
+    try { _UT_LEGG.ultimo = Date.now(); } catch(e) {}
     return { data: { utenti }, updated_at: aggiornato };
   } catch(e) {
     console.error('NAS scarica utenti error:', e);
@@ -57518,7 +57561,7 @@ function paMostraPortale(){
     if(typeof paCheckNotifiche==='function') paCheckNotifiche();
     // Refresh silenzioso profilo utente — aggiorna ruolo/foto se cambiati dall'admin
     if(AUTH.currentUser){
-      scaricaUtentiDaCloud().then(function(_uNas){
+      scaricaUtentiLeggero().then(function(_uNas){
         if(!_uNas||!_uNas.data||!_uNas.data.utenti) return;
         APP.utenti=_uNas.data.utenti; APP._utentiDaCache=false; _ultimoSyncUtenti=_uNas.updated_at;
         try{ localStorage.setItem('grest_utenti_cache', JSON.stringify(APP.utenti)); }catch(e){}
@@ -57557,7 +57600,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 12/12/2026 08:24 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -82607,8 +82650,10 @@ function _bkOggi(d){ d = d || new Date(); return d.getFullYear() + '-' + ('0' + 
 async function _bkRuota(dir){
   try{
     var nomi = [];
-    for await (var e of dir.values()){ if(e && e.kind === 'file' && /^GREST_Backup_.*\.json$/.test(e.name)) nomi.push(e.name); }
-    nomi.sort().reverse();
+    // nome nuovo "Backup_Completo_…" e vecchio "GREST_Backup_…": si ordinano per data, non per nome
+    for await (var e of dir.values()){ if(e && e.kind === 'file' && /^(GREST_Backup_|Backup_Completo_).*\.json$/.test(e.name)) nomi.push(e.name); }
+    var _bkData = function(n){ return n.replace(/^(GREST_Backup_|Backup_Completo_)/, ''); };
+    nomi.sort(function(a, b){ return _bkData(b).localeCompare(_bkData(a)); });
     var via = nomi.slice(BKPC_TIENI);
     for(var i = 0; i < via.length; i++){ try{ await dir.removeEntry(via[i]); }catch(e){} }
     return via.length;
@@ -82645,7 +82690,7 @@ async function _bkEsegui(tipo){
     if(manuale) showToast('💾 Preparo il backup completo…', 'info');
     var now = new Date(), pad = function(n){ return String(n).padStart(2, '0'); };
     var dataOra = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + '_' + pad(now.getHours()) + '-' + pad(now.getMinutes());
-    var nomeFile = 'GREST_Backup_' + dataOra + '.json';
+    var nomeFile = 'Backup_Completo_' + dataOra + '.json';
     var mancanti = [];
     // preiscrizioni e registrazioni animatori
     var preiscr = [];
@@ -87813,6 +87858,14 @@ body.x-login-scu .login-piuma-fondo{ opacity:.45; filter:invert(1) grayscale(1) 
 #reg-animatore-overlay .ra-credentials-box, #iscrizione-pubblica-overlay .success-card, #reg-animatore-overlay .ra-success-card{ border-radius:22px !important; box-shadow:var(--x-shadow) !important; border:0 !important }
 </style>
 
+<style id="campi-ora-2026">
+/* campi ora e data nelle finestre: sul telefono leggibili e non tagliati (dic 2026) */
+@media (max-width:600px){
+  .modal-overlay .modal-box input[type="time"], .modal-overlay .modal input[type="time"]{ min-width:96px !important; font-size:16px !important; box-sizing:border-box }
+  .modal-overlay .modal-box input[type="date"], .modal-overlay .modal input[type="date"]{ min-width:140px !important; font-size:16px !important; box-sizing:border-box; max-width:100% }
+  .modal-overlay .modal-box .stm-p input[type="time"]{ min-width:0 !important; font-size:14px !important }
+}
+</style>
 <style id="finestre-2026">
 /* ═══ Finestre di conferma, avviso e domanda nello stile nuovo (ottobre 2026) — al posto di quelle grigie del browser ═══ */
 #xd-velo{ position:fixed; inset:0; z-index:2147482500; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(5,10,20,.45); animation:xdVelo .16s ease-out;
@@ -87828,6 +87881,22 @@ body.x-login-scu .login-piuma-fondo{ opacity:.45; filter:invert(1) grayscale(1) 
 #xd-velo .xd-txt{ margin-top:6px; font-size:15px; line-height:1.5; color:var(--x-sub); white-space:pre-wrap; overflow-wrap:anywhere; max-height:45vh; overflow:auto }
 #xd-velo .xd-in{ display:block; width:100%; box-sizing:border-box; margin-top:14px; border:1.5px solid transparent; border-radius:14px; background:var(--x-card2); color:var(--x-txt); font-size:16px; font-family:inherit; padding:12px 14px; outline:0 }
 #xd-velo .xd-in:focus{ border-color:var(--x-acc) }
+/* testo lungo con elenchi (riepiloghi prima di salvare): righe ordinate, blocchi colorati (dic 2026) */
+#xd-velo .xd-box.largo{ max-width:540px }
+#xd-velo .xd-txt.strut{ white-space:normal; font-size:14px; color:var(--x-txt); background:var(--x-card2); border-radius:14px; padding:8px 10px; margin-top:10px }
+#xd-velo .xd-txt.strut .xd-p{ color:var(--x-sub); margin:4px 2px }
+#xd-velo .xd-txt.strut .xd-li{ display:flex; gap:8px; align-items:flex-start; padding:6px 4px; border-bottom:1px solid var(--x-line); line-height:1.4 }
+#xd-velo .xd-txt.strut .xd-li:last-child{ border-bottom:0 }
+#xd-velo .xd-txt.strut .xd-li::before{ content:''; flex:0 0 6px; height:6px; border-radius:50%; background:var(--x-acc); margin-top:7px }
+#xd-velo .xd-txt.strut .xd-li.sub{ padding-left:14px; font-size:13px }
+#xd-velo .xd-txt.strut .xd-li.sub::before{ background:var(--x-sub); opacity:.5 }
+#xd-velo .xd-txt.strut .xd-blk{ border-radius:12px; padding:8px 10px; margin:8px 0 4px; font-weight:650 }
+#xd-velo .xd-txt.strut .xd-blk.warn{ background:color-mix(in srgb,var(--x-err) 12%,transparent); color:var(--x-err) }
+#xd-velo .xd-txt.strut .xd-blk.nota{ background:color-mix(in srgb,#d97706 14%,transparent); color:#b45309 }
+#xd-velo .xd-txt.strut .xd-blk .xd-li{ border-bottom-color:transparent; font-weight:500; color:var(--x-txt) }
+#xd-velo .xd-txt.strut .xd-e{ color:#2e7d32; font-weight:750; white-space:nowrap }
+#xd-velo .xd-txt.strut .xd-u{ color:#c62828; font-weight:750; white-space:nowrap }
+#xd-velo .xd-txt.strut .xd-add{ display:inline-block; font-size:11px; font-weight:800; padding:1px 6px; border-radius:6px; background:color-mix(in srgb,var(--x-acc) 14%,transparent); color:var(--x-acc); margin-right:2px }
 #xd-velo .xd-bt{ display:flex; gap:10px; margin-top:18px }
 #xd-velo .xd-bt button{ flex:1; border:0; border-radius:14px; padding:14px 10px; font-weight:650; font-size:16px; line-height:1.2; font-family:inherit; cursor:pointer; background:var(--x-card2); color:var(--x-txt) }
 #xd-velo .xd-bt button.si{ background:var(--x-acc); color:#fff }
@@ -87866,6 +87935,29 @@ body.x-login-scu .login-piuma-fondo{ opacity:.45; filter:invert(1) grayscale(1) 
     var verbo = (/^\s*([A-Za-zÀ-ú]+)/.exec(tit) || [])[1] || '';
     return { tit:tit, resto:resto, si:si ? si.charAt(0).toUpperCase() + si.slice(1) : '', no:no ? no.charAt(0).toUpperCase() + no.slice(1) : '', verbo:verbo.toLowerCase() };
   }
+  // testo con elenchi ("• …", "- …", "ATTENZIONE…", "Nota: …") → righe ordinate; testo semplice resta com'è
+  function strutturato(r){ return /(^|\n)\s*(•|-\s)/.test(r) && r.split('\n').length >= 3; }
+  function evid(t){
+    return E(t).replace(/▶\s?(\d{1,2}:\d{2})/g, '<span class="xd-e">▶ $1</span>').replace(/■\s?(\d{1,2}:\d{2})/g, '<span class="xd-u">■ $1</span>')
+      .replace(/(^|\s)\+\s(?=<span)/g, '$1<span class="xd-add">+</span> ');
+  }
+  function formatta(r){
+    var out = '', blk = null;
+    var chiudi = function(){ if(blk){ out += '</div>'; blk = null; } };
+    r.split('\n').forEach(function(riga){
+      var t = riga.replace(/\s+$/, '');
+      if(!t.trim()){ chiudi(); return; }
+      var m;
+      if(/^\s*(ATTENZIONE|⚠️)/i.test(t)){ chiudi(); blk = 'warn'; out += '<div class="xd-blk warn">' + evid(t.trim()); return; }
+      if(/^\s*Nota[:\s]/i.test(t)){ chiudi(); blk = 'nota'; out += '<div class="xd-blk nota">' + evid(t.trim()); return; }
+      if((m = /^\s*•\s*(.*)$/.exec(t))){ if(blk && !/^\s{2,}/.test(riga)) chiudi(); out += '<div class="xd-li"><span>' + evid(m[1]) + '</span></div>'; return; }
+      if((m = /^\s*-\s+(.*)$/.exec(t))){ out += '<div class="xd-li sub"><span>' + evid(m[1]) + '</span></div>'; return; }
+      if(blk){ out += '<div class="xd-li"><span>' + evid(t.trim()) + '</span></div>'; return; }
+      out += '<div class="xd-p">' + evid(t.trim()) + '</div>';
+    });
+    chiudi();
+    return out;
+  }
   function apri(tipo, testo, valore){
     return new Promise(function(fine){
       var P = prepara(testo), vecchio = document.activeElement;
@@ -87882,9 +87974,10 @@ body.x-login-scu .login-piuma-fondo{ opacity:.45; filter:invert(1) grayscale(1) 
         else if(paE) acc = paE.classList.contains('pa-modo-sc') ? (paE.classList.contains('pa-dark') ? '#6f9bff' : '#2f6bff') : (getComputedStyle(paE).getPropertyValue('--pa-accent').trim() || '#ea6c0a');
         if(acc) v.style.setProperty('--x-acc', acc); }catch(e){}
       v.setAttribute('role', tipo === 'avviso' ? 'alertdialog' : 'dialog'); v.setAttribute('aria-modal', 'true');
-      v.innerHTML = '<div class="xd-box"><div class="xd-ico">' + svg(ico) + '</div><div class="xd-tit">' + E(P.tit.replace(/^\s*✅\s*/, '')) + '</div>' + (P.resto ? '<div class="xd-txt">' + E(P.resto) + '</div>' : '')
+      v.innerHTML = '<div class="xd-box"><div class="xd-ico">' + svg(ico) + '</div><div class="xd-tit">' + E(P.tit.replace(/^\s*✅\s*/, '')) + '</div>' + (P.resto ? (strutturato(P.resto) ? '<div class="xd-txt strut">' + formatta(P.resto) + '</div>' : '<div class="xd-txt">' + E(P.resto) + '</div>') : '')
         + (tipo === 'domanda' ? '<input class="xd-in" type="text"' + (copia ? ' readonly' : '') + ' value="' + E(valore == null ? '' : valore) + '">' : '')
         + '<div class="xd-bt">' + (tipo === 'avviso' ? '' : '<button type="button" class="no">' + E(noTxt) + '</button>') + '<button type="button" class="si">' + E(tipo === 'avviso' ? 'OK' : siTxt) + '</button></div></div>';
+      if(P.resto && strutturato(P.resto) && P.resto.split('\n').length > 5){ var bx = v.querySelector('.xd-box'); if(bx) bx.classList.add('largo'); }
       document.body.appendChild(v);
       var inp = v.querySelector('.xd-in'), bSi = v.querySelector('.si'), bNo = v.querySelector('.no');
       var chiuso = false;
