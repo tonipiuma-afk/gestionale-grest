@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 12/12/2026 12:04</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 12/12/2026 12:04 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -96918,6 +96918,177 @@ html body .modal-overlay .fx-box.fx-bar-ok:not(#fx-z){ padding-bottom:0 !importa
       }
     }catch(e){}
   }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
+})();
+
+</script>
+<style id="animazioni-2026">
+/* ═══ Animazioni (dicembre 2026): brevi, sotto il quarto di secondo. Chi ha "Riduci movimento" non le vede. ═══ */
+@property --gv-acc{ syntax:'<color>'; inherits:true; initial-value:#2563eb }
+@property --gv-acc-t{ syntax:'<color>'; inherits:true; initial-value:#2563eb }
+@media (prefers-reduced-motion:no-preference){
+
+  /* 1. finestre che si chiudono: escono come entrano */
+  .modal-overlay.fx-ghost{ display:flex !important; pointer-events:none !important; z-index:100060 !important; animation:fxVeloVia .2s ease forwards !important }
+  .modal-overlay.fx-ghost > .modal-box, .modal-overlay.fx-ghost > .modal{ animation:fxBoxVia .2s cubic-bezier(.4,0,1,1) forwards !important }
+  @keyframes fxVeloVia{ to{ opacity:0 } }
+  @keyframes fxBoxVia{ to{ opacity:0; transform:scale(.95) } }
+  @media (max-width:716px){
+    .modal-overlay.fx-ghost > .modal-box, .modal-overlay.fx-ghost > .modal{ animation:fxBoxGiu .22s cubic-bezier(.4,0,1,1) forwards !important }
+    @keyframes fxBoxGiu{ to{ transform:translateY(100%) } }
+  }
+
+  /* 2. cambio pagina: la pagina nuova entra con una sfumatura e un piccolo scivolamento
+     (senza sfocatura e senza lasciare trasformazioni attaccate alla pagina) */
+  body:not(.ap-entra) #main .view.active{ animation:fxPagina .24s cubic-bezier(.2,.8,.2,1) backwards !important }
+  @keyframes fxPagina{ from{ opacity:0; transform:translateY(10px) } }
+  body:not(.ap-entra) #main .view.active.fx-entra > .card, body:not(.ap-entra) #main .view.active.fx-entra > div > .card, body:not(.ap-entra) #main .view.active.fx-entra .stats-grid > *{ animation-duration:.3s !important; animation-fill-mode:backwards !important }
+  /* quando una pagina si ridisegna (per es. a ogni presenza segnata) le schede NON rientrano di nuovo */
+  body:not(.ap-entra) #main .view.active:not(.fx-entra) > .card, body:not(.ap-entra) #main .view.active:not(.fx-entra) > div > .card, body:not(.ap-entra) #main .view.active:not(.fx-entra) .stats-grid > *{ animation:none !important }
+
+  /* 3. Salva: diventa verde e disegna una spunta */
+  #btn-salva-globale.salvato{ animation:fxSalvaPop .42s cubic-bezier(.3,1.6,.5,1) }
+  @keyframes fxSalvaPop{ 0%{ transform:scale(1) } 35%{ transform:scale(1.08) } 100%{ transform:scale(1) } }
+  #btn-salva-globale .fx-spunta path{ stroke-dasharray:24; stroke-dashoffset:24; animation:fxSpunta .38s .08s cubic-bezier(.65,0,.35,1) forwards }
+  @keyframes fxSpunta{ to{ stroke-dashoffset:0 } }
+
+  /* 4. presenze: piccolo "pop" e colore che si allarga dal punto toccato */
+  .fx-pop{ animation:fxPop .32s cubic-bezier(.3,1.6,.5,1) }
+  @keyframes fxPop{ 0%{ transform:scale(.94) } 60%{ transform:scale(1.06) } 100%{ transform:scale(var(--fx-s,1)) } }
+  .fx-rip{ position:absolute; left:var(--fx-x,50%); top:var(--fx-y,50%); width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; background:var(--fx-c,#43a047); opacity:.35; pointer-events:none; transform:scale(0); animation:fxRip .5s cubic-bezier(.2,.8,.2,1) forwards; z-index:0 }
+  @keyframes fxRip{ 70%{ opacity:.22 } 100%{ transform:scale(36); opacity:0 } }
+
+  /* 6. passaggio tra aree: il colore scorre verso quello nuovo e la riga sotto la barra si allunga */
+  body[data-area]{ transition:--gv-acc .5s ease, --gv-acc-t .5s ease }
+  #header.fx-area #fx-riga{ display:block !important; position:absolute; left:0; right:0; bottom:0; height:3px; background:var(--gv-acc); transform-origin:left center; animation:fxRiga .55s cubic-bezier(.2,.8,.2,1) forwards; pointer-events:none; z-index:5 }
+  @keyframes fxRiga{ 0%{ transform:scaleX(0); opacity:1 } 75%{ transform:scaleX(1); opacity:1 } 100%{ transform:scaleX(1); opacity:0 } }
+}
+/* la spunta sta al posto dell'icona solo mentre il pulsante è verde */
+#btn-salva-globale .fx-spunta{ display:none; width:18px; height:18px; flex:0 0 auto; fill:none; stroke:#fff; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+#btn-salva-globale.salvato .fx-spunta{ display:block }
+#btn-salva-globale.salvato .fx-spunta ~ .db-icon, #btn-salva-globale.salvato > svg:not(.fx-spunta), #btn-salva-globale.salvato > .db-icon:not(.fx-spunta){ display:none !important }
+.fx-pop{ position:relative; overflow:hidden }
+.fx-pop > :not(.fx-rip){ position:relative; z-index:1 }
+
+#fx-riga{ display:none }
+
+</style>
+<script id="animazioni-2026-js">
+/* Animazioni (dicembre 2026). Solo grafica: non cambiano cosa fanno finestre, pulsanti e presenze. */
+(function(){
+  function poco(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
+  function aperta(m){ return m.classList.contains('open') || /display:\s*flex/.test(m.getAttribute('style') || ''); }
+
+  /* 1. finestre: quando si chiudono ne faccio uscire una copia (senza id e senza clic) */
+  function fantasma(m){
+    if(poco() || !m || m.classList.contains('fx-ghost')) return;
+    var box = m.querySelector(':scope > .modal-box, :scope > .modal'); if(!box) return;
+    var c;
+    try{
+      c = m.cloneNode(true);
+      var orig = m.querySelectorAll('input,select,textarea'), cop = c.querySelectorAll('input,select,textarea');
+      for(var i = 0; i < orig.length && i < cop.length; i++){ try{ if(orig[i].type === 'checkbox' || orig[i].type === 'radio') cop[i].checked = orig[i].checked; else if(orig[i].type !== 'file') cop[i].value = orig[i].value; }catch(e){} }
+      c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(function(e){ e.removeAttribute('id'); });
+      c.querySelectorAll('[onclick],[onchange],[oninput]').forEach(function(e){ e.removeAttribute('onclick'); e.removeAttribute('onchange'); e.removeAttribute('oninput'); });
+      c.querySelectorAll('video,canvas,iframe').forEach(function(e){ e.remove(); });
+      var st = box.scrollTop;
+      c.classList.add('fx-ghost', 'open'); c.style.display = 'flex'; c.setAttribute('aria-hidden', 'true');
+      requestAnimationFrame(function(){
+        if(m.isConnected && aperta(m)) return;            // si è solo ridisegnata: niente uscita
+        document.body.appendChild(c);
+        try{ var cb = c.querySelector(':scope > .modal-box, :scope > .modal'); if(cb) cb.scrollTop = st; }catch(e){}
+        var via = function(){ if(c.parentNode) c.parentNode.removeChild(c); };
+        c.addEventListener('animationend', function(ev){ if(ev.target === c || ev.target === c.firstElementChild) setTimeout(via, 20); });
+        setTimeout(via, 450);
+      });
+    }catch(e){}
+  }
+  new MutationObserver(function(muts){
+    muts.forEach(function(mu){
+      var t = mu.target;
+      if(mu.type === 'attributes'){
+        if(!t.classList || !t.classList.contains('modal-overlay') || t.classList.contains('fx-ghost')) return;
+        var prima = mu.attributeName === 'class' ? /(^|\s)open(\s|$)/.test(mu.oldValue || '') : /display:\s*flex/.test(mu.oldValue || '');
+        var ora = mu.attributeName === 'class' ? t.classList.contains('open') : /display:\s*flex/.test(t.getAttribute('style') || '');
+        if(prima && !ora && !aperta(t)) fantasma(t);
+      } else {
+        mu.removedNodes.forEach(function(n){ if(n.nodeType === 1 && n.classList.contains('modal-overlay') && !n.classList.contains('fx-ghost') && aperta(n)) fantasma(n); });
+      }
+    });
+  }).observe(document.body, { subtree:true, childList:true, attributes:true, attributeOldValue:true, attributeFilter:['class','style'] });
+
+  /* 3. Salva: spunta disegnata quando il salvataggio è andato a buon fine */
+  function preparaSalva(){
+    var b = document.getElementById('btn-salva-globale'); if(!b || b._fx) return; b._fx = true;
+    var sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('class', 'fx-spunta'); sv.setAttribute('aria-hidden', 'true');
+    sv.innerHTML = '<path d="M5 12.5l4.2 4.2L19 7"/>';
+    b.insertBefore(sv, b.firstChild);
+    new MutationObserver(function(){
+      if(b.classList.contains('salvato') && !b._verde){
+        b._verde = true;
+        var p = sv.querySelector('path'); if(p){ p.style.animation = 'none'; void p.getBoundingClientRect(); p.style.animation = ''; }
+      } else if(!b.classList.contains('salvato')) b._verde = false;
+    }).observe(b, { attributes:true, attributeFilter:['class'] });
+  }
+
+  /* 4. presenze: ricordo dove si è toccato e animo la scheda ridisegnata */
+  var ultimo = null;
+  document.addEventListener('pointerdown', function(ev){
+    var el = ev.target && ev.target.closest && ev.target.closest('[onclick*="togglePresenza("], [onclick*="paTogglePres("]');
+    if(!el){ ultimo = null; return; }
+    var m = /(?:togglePresenza|paTogglePres)\('([^']+)'/.exec(el.getAttribute('onclick') || ''); if(!m) return;
+    var r = el.getBoundingClientRect();
+    ultimo = { id:m[1], x:ev.clientX - r.left, y:ev.clientY - r.top, t:Date.now() };
+  }, true);
+  document.addEventListener('click', function(ev){
+    if(!ultimo || poco() || Date.now() - ultimo.t > 1500) return;
+    var u = ultimo; ultimo = null;
+    var inizio = Date.now(), fatto = false;
+    function cerca(){
+      if(fatto || Date.now() - inizio > 700) return;
+      var el = document.querySelector('[onclick*="togglePresenza(\'' + u.id + '\'"], [onclick*="paTogglePres(\'' + u.id + '\'"]');
+      if(el && el.isConnected && Date.now() - inizio > 30){
+        fatto = true;
+        var cs = getComputedStyle(el);
+        var col = (cs.getPropertyValue('--sq-col') || '').trim() || cs.borderTopColor || '#43a047';
+        var pres = el.classList.contains('presente') || /scale\(1\.03\)/.test(el.getAttribute('style') || '');
+        el.style.setProperty('--fx-c', pres ? col : '#9ca3af');
+        el.style.setProperty('--fx-s', pres ? '1.03' : '1');
+        el.classList.remove('fx-pop'); void el.offsetWidth; el.classList.add('fx-pop');
+        var rip = document.createElement('span'); rip.className = 'fx-rip';
+        rip.style.setProperty('--fx-x', u.x + 'px'); rip.style.setProperty('--fx-y', u.y + 'px');
+        el.appendChild(rip);
+        setTimeout(function(){ try{ rip.remove(); el.classList.remove('fx-pop'); }catch(e){} }, 600);
+        return;
+      }
+      requestAnimationFrame(cerca);
+    }
+    requestAnimationFrame(cerca);
+  }, true);
+
+  /* 2. le schede di una pagina entrano solo quando si arriva sulla pagina, non a ogni ridisegno */
+  new MutationObserver(function(muts){
+    muts.forEach(function(mu){
+      var v = mu.target;
+      if(!v.classList || !v.classList.contains('view')) return;
+      var prima = /(^|\s)active(\s|$)/.test(mu.oldValue || '');
+      if(v.classList.contains('active') && !prima){ v.classList.add('fx-entra'); clearTimeout(v._fxE); v._fxE = setTimeout(function(){ v.classList.remove('fx-entra'); }, 700); }
+    });
+  }).observe(document.getElementById('main') || document.body, { subtree:true, attributes:true, attributeOldValue:true, attributeFilter:['class'] });
+
+  /* 6. passaggio tra aree: la riga colorata sotto la barra si allunga */
+  var areaPrima = null;
+  new MutationObserver(function(){
+    var a = document.body.getAttribute('data-area');
+    if(areaPrima && a && a !== areaPrima && !poco()){
+      var h = document.getElementById('header');
+      if(h){ h.classList.remove('fx-area'); void h.offsetWidth; h.classList.add('fx-area'); clearTimeout(h._fxA); h._fxA = setTimeout(function(){ h.classList.remove('fx-area'); }, 650); }
+    }
+    areaPrima = a;
+  }).observe(document.body, { attributes:true, attributeFilter:['data-area'] });
+
+  function avvia(){ preparaSalva(); try{ var h = document.getElementById('header'); if(h && !document.getElementById('fx-riga')){ var r = document.createElement('div'); r.id = 'fx-riga'; r.setAttribute('aria-hidden','true'); h.appendChild(r); } }catch(e){} areaPrima = document.body.getAttribute('data-area'); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
 })();
 
