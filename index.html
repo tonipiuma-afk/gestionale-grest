@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 12/12/2026 11:05</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -11819,7 +11819,7 @@ table tbody tr:hover{
 
 <!-- ═══ Modal Nuova Voce Registro ═══ -->
 <div class="modal-overlay" id="modal-registro-voce">
-  <div class="modal" style="max-width:480px">
+  <div class="modal-box" style="max-width:480px">
     <div class="modal-header">
       <span class="modal-title" id="reg-voce-modal-title">NUOVA VOCE</span>
       <button type="button" class="modal-close" onclick="closeModal('modal-registro-voce')">&times;</button>
@@ -16488,7 +16488,7 @@ function ricercaGlobale(q){
     if(!(s.desc||'').toLowerCase().includes(q)) return;
     speseTrovate.push({
       titolo: s.desc,
-      sub: (s.importo ? parseFloat(s.importo).toLocaleString('it-IT',{style:'currency',currency:'EUR'}) : '–') + (s.data ? ' · '+formatDate(s.data) : ''),
+      sub: (s.importo ? parseFloat(s.importo).toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'}) : '–') + (s.data ? ' · '+formatDate(s.data) : ''),
       icona: '💰',
       azione: function(){ navigate('spese'); }
     });
@@ -17067,7 +17067,7 @@ function _imzPiuMesi(iso, n){
   t.setDate(fineMese ? ult : Math.min(d.getDate(), ult));
   return _imzIso(t);
 }
-function _imzEuro(n){ n = Number(n)||0; return '€ ' + n.toLocaleString('it-IT', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+function _imzEuro(n){ n = Number(n)||0; return '€ ' + n.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'}); }
 function _imzStato(gg){ if(gg == null) return ''; return gg < 0 ? 'rosso' : (gg <= 30 ? 'giallo' : 'verde'); }
 function _imzTesto(gg){ if(gg == null) return ''; if(gg === 0) return 'oggi'; return gg < 0 ? ('scaduta da '+(-gg)+' gg') : ('tra '+gg+' gg'); }
 function _imzPuoVedere(){ return typeof areaHaPermesso === 'function' && areaHaPermesso('ist_mezzi'); }
@@ -21243,7 +21243,7 @@ function renderAnagrafica(){
       const _mSemEmoji=(_mHaCosto&&_mCosto===0)?'🟢':(_mCosto>0&&_mVersato>=_mCosto)?'🟢':_mVersato>0?'🟡':'🔴';
       const _mSemLabel=(_mHaCosto&&_mCosto===0)?'Gratuito':(_mCosto>0&&_mVersato>=_mCosto)?'Pagato':_mVersato>0?'Acconto':'Non pagato';
       const _mResiduo=_mCosto-_mVersato;
-      const _mFmtEur=(v)=>'€'+(Math.round(v*100)/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const _mFmtEur=(v)=>'€'+(Math.round(v*100)/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'});
       const mobileSemaforoHtml='<span title="'+_mSemLabel+'" style="font-size:12px">'+_mSemEmoji+' '+_mSemLabel+'</span>'
         +(_mHaCosto?'<div style="font-size:10px;line-height:1.4;margin-top:2px;text-align:right">'
           +'<div><span style="color:var(--text-muted)">Dovuto:</span> <b>'+_mFmtEur(_mCosto)+'</b></div>'
@@ -21323,7 +21323,7 @@ function renderAnagrafica(){
       else if(_semCosto>0&&_semResiduo<=0){_semColor='#4caf50';_semEmoji='🟢';_semLabel='Pagato';}
       else if(_semVersato>0){_semColor='#ff9800';_semEmoji='🟡';_semLabel='Acconto';}
       else{_semColor='#f44336';_semEmoji='🔴';_semLabel='Non pagato';}
-      const _fmtEur=(v)=>'€'+(Math.round(v*100)/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const _fmtEur=(v)=>'€'+(Math.round(v*100)/100).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'});
       const semaforoHtml=`<span title="${_semLabel}" style="font-size:13px;cursor:pointer" onclick="navigate('contabilita')">${_semEmoji}</span>`
         +(_semHaCosto?`<div style="font-size:10px;line-height:1.45;margin-top:3px;white-space:nowrap;cursor:pointer" onclick="navigate('contabilita')">
             <div><span style="color:var(--text-muted)">Dovuto:</span> <b>${_fmtEur(_semCosto)}</b></div>
@@ -23314,7 +23314,7 @@ function renderEccessiPagamento(){
   const totEcc=ecc.reduce(function(s,e){return s+e.eccesso;},0);
   banner.style.display='flex';
   const cEl=document.getElementById('cont-eccessi-count'); if(cEl)cEl.textContent=ecc.length;
-  const tEl=document.getElementById('cont-eccessi-tot');   if(tEl)tEl.textContent=totEcc.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+  const tEl=document.getElementById('cont-eccessi-tot');   if(tEl)tEl.textContent=totEcc.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
   tbody.innerHTML=ecc.map(function(e){
     const tipoBadge=e.tipo==='MiniGrest'
       ?'<span style="background:#fff3e0;color:#e65100;border-radius:12px;padding:2px 10px;font-size:10px;font-weight:900">MINI</span>'
@@ -24655,7 +24655,7 @@ function renderContabilita(){
       <td class="acconto-cell" style="text-align:center">${importoMetodoHtml(a3,pag.m3)}<div class="acconto-data">${formatDate(pag.d3)}</div></td>
       <td class="acconto-cell" style="text-align:center">${importoMetodoHtml(saldo,pag.mSaldo)}<div class="acconto-data">${formatDate(pag.dSaldo)}</div></td>
       <td class="acconto-cell" style="text-align:center;${pranziNonPagati>0?'background:#fff3e0':''}">
-        ${pranziNonPagati>0?pranziNonPagati.toLocaleString('it-IT',{style:'currency',currency:'EUR'}):'–'}
+        ${pranziNonPagati>0?pranziNonPagati.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'}):'–'}
         <div class="acconto-data">${dataPranzi?formatDate(dataPranzi):''}</div>
       </td>
       <td style="text-align:center">${(costoInd>0&&tot>costoInd+0.001)?('<b style="color:#1565c0" title="Versato più del dovuto">+'+(tot-costoInd).toFixed(2)+'€ 💶</b>'):('<b class="'+(rimasto>0?'neg':'pos')+'">'+rimasto+'€</b>')}</td>
@@ -24690,12 +24690,12 @@ function renderContabilita(){
   const incassatoTotale=incassato+totGitePagati+totPranziPagati;
   const residuoTotale=Math.max(0,previstoTotale-incassatoTotale);
   
-  document.getElementById('cont-previsto').textContent=previstoTotale.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
-  document.getElementById('cont-incassato').textContent=incassatoTotale.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
-  document.getElementById('cont-residuo').textContent=residuoTotale.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+  document.getElementById('cont-previsto').textContent=previstoTotale.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
+  document.getElementById('cont-incassato').textContent=incassatoTotale.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
+  document.getElementById('cont-residuo').textContent=residuoTotale.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
   document.getElementById('cont-completi').textContent=pagatiCompleti+'/'+isc.length;
-  document.getElementById('cont-gite').textContent=totGitePagati.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
-  document.getElementById('cont-pranzi').textContent=totPranziPagati.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+  document.getElementById('cont-gite').textContent=totGitePagati.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
+  document.getElementById('cont-pranzi').textContent=totPranziPagati.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
   const pct=previstoTotale>0?Math.min(100,Math.round(incassatoTotale/previstoTotale*100)):0;
   document.getElementById('cont-progress').style.width=pct+'%';
   const _cpEl=document.getElementById('cont-incassato-perc');
@@ -24708,7 +24708,7 @@ function renderContabilita(){
   const saldoNetto=incassatoTotale-totaleSpese;
   const saldoNettoEl=document.getElementById('cont-saldo-netto');
   if(saldoNettoEl){
-    saldoNettoEl.textContent=saldoNetto.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+    saldoNettoEl.textContent=saldoNetto.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
     // Cambia colore in base al saldo
     if(saldoNetto<0){
       saldoNettoEl.style.color='#ff5252'; // Rosso se negativo
@@ -25131,7 +25131,7 @@ function renderElencoBonicifi(){
   container.innerHTML=`
     <div style="padding:12px 16px;background:#e3f2fd;border-bottom:1px solid #90caf9;display:flex;justify-content:space-between;align-items:center">
       <span style="font-weight:800;color:#1565c0">${bonifici.length} bonifici ricevuti</span>
-      <span style="font-weight:900;color:#1565c0;font-size:16px">Totale: ${totale.toLocaleString('it-IT',{style:'currency',currency:'EUR'})}</span>
+      <span style="font-weight:900;color:#1565c0;font-size:16px">Totale: ${totale.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'})}</span>
     </div>
     <div style="overflow-x:auto">
     <table style="width:100%;border-collapse:collapse">
@@ -25146,7 +25146,7 @@ function renderElencoBonicifi(){
           <td style="padding:9px 12px;font-weight:700">🏦 ${escapeHtml(b.nome)}</td>
           <td style="padding:9px 12px;text-align:center"><span style="background:#e3f2fd;color:#1565c0;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:800">${b.tipo}</span></td>
           <td style="padding:9px 12px;text-align:center;color:var(--text-muted);font-size:13px">${b.data?new Date(b.data+'T00:00:00').toLocaleDateString('it-IT'):'–'}</td>
-          <td style="padding:9px 12px;text-align:right;font-weight:900;color:#1565c0">${b.importo.toLocaleString('it-IT',{style:'currency',currency:'EUR'})}</td>
+          <td style="padding:9px 12px;text-align:right;font-weight:900;color:#1565c0">${b.importo.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'})}</td>
         </tr>`).join('')}
       </tbody>
     </table>
@@ -25210,7 +25210,7 @@ function loadPranziAcconto(bambinoId){
       <div style="display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid #ffc107;font-size:12px">
         <div style="flex:1">
           <div style="font-weight:700">${formatDate(p.data)}</div>
-          <div style="color:var(--text-muted);font-size:11px">${importo.toLocaleString('it-IT',{style:'currency',currency:'EUR'})}</div>
+          <div style="color:var(--text-muted);font-size:11px">${importo.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'})}</div>
         </div>
         <label class="toggle" style="margin:0">
           <input type="checkbox" ${p.pagato?'checked':''} onchange="togglePranzoAcconto('${p.id}',this.checked,'${bambinoId}')">
@@ -25224,8 +25224,8 @@ function loadPranziAcconto(bambinoId){
   }).join('');
   
   document.getElementById('acc-pranzi-totale').innerHTML=`
-    <span style="color:#f57c00">Da pagare: ${totNonPagati.toLocaleString('it-IT',{style:'currency',currency:'EUR'})}</span>
-    ${totPagati>0?` <span style="color:var(--success);margin-left:8px">Pagati: ${totPagati.toLocaleString('it-IT',{style:'currency',currency:'EUR'})}</span>`:''}
+    <span style="color:#f57c00">Da pagare: ${totNonPagati.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'})}</span>
+    ${totPagati>0?` <span style="color:var(--success);margin-left:8px">Pagati: ${totPagati.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'})}</span>`:''}
   `;
 }
 
@@ -25258,8 +25258,8 @@ function calcolaTotaliAcconto(){
     .reduce((sum,p)=>sum+(parseFloat(p.importo)||0),0);
   
   const residuo=Math.max(0,costo-pagato+pranziNonPagati);
-  document.getElementById('acc-totale-pagato').textContent=pagato.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
-  document.getElementById('acc-totale-residuo').innerHTML=`${residuo.toLocaleString('it-IT',{style:'currency',currency:'EUR'})}${pranziNonPagati>0?`<div style="font-size:11px;color:#f57c00;margin-top:4px">+ ${pranziNonPagati.toLocaleString('it-IT',{style:'currency',currency:'EUR'})} pranzi</div>`:''}`;
+  document.getElementById('acc-totale-pagato').textContent=pagato.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
+  document.getElementById('acc-totale-residuo').innerHTML=`${residuo.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'})}${pranziNonPagati>0?`<div style="font-size:11px;color:#f57c00;margin-top:4px">+ ${pranziNonPagati.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'})} pranzi</div>`:''}`;
 }
 function setDataOggi(fieldId){
   document.getElementById(fieldId).value=new Date().toISOString().split('T')[0];
@@ -25392,11 +25392,11 @@ function renderRegistroCassa(){
   // KPI mese
   let meseE=0,meseU=0;
   vociMese.forEach(v=>{if(v.tipo==='entrata')meseE+=v.importo;else meseU+=v.importo;});
-  document.getElementById('reg-tot-entrate').textContent=meseE.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
-  document.getElementById('reg-tot-uscite').textContent=meseU.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+  document.getElementById('reg-tot-entrate').textContent=meseE.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
+  document.getElementById('reg-tot-uscite').textContent=meseU.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
   const saldo=meseE-meseU;
   const sEl=document.getElementById('reg-saldo');
-  sEl.textContent=(saldo>=0?'+':'')+saldo.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+  sEl.textContent=(saldo>=0?'+':'')+saldo.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
   sEl.style.color=saldo<0?'#ff5252':'#fff';
   // Totali metodi su TUTTE le voci
   let totContanteIn=0,totContanteOut=0,totBonificoIn=0,totBonificoOut=0,totCartaIn=0,totCartaOut=0;
@@ -25407,7 +25407,7 @@ function renderRegistroCassa(){
     else if(v.metodo==='bonifico'){ if(isIn)totBonificoIn+=imp; else totBonificoOut+=imp; }
     else if(v.metodo==='carta'){ if(isIn)totCartaIn+=imp; else totCartaOut+=imp; }
   });
-  const _set=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val.toLocaleString('it-IT',{style:'currency',currency:'EUR'});};
+  const _set=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});};
   _set('reg-mese-contante-in',totContanteIn);
   _set('reg-mese-contante-out',totContanteOut);
   _set('reg-mese-contante',totContanteIn-totContanteOut);
@@ -25666,7 +25666,7 @@ function renderSpese(){
       div.innerHTML=`
         <div style="font-weight:700;font-size:14px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.desc)||'<span style="color:var(--text-muted);font-style:italic">Nessuna descrizione</span>'}</div>
         <div style="font-size:13px;color:var(--text-muted);font-weight:600">${formatDate(s.data)||'—'}</div>
-        <div style="font-weight:900;font-size:15px;color:var(--danger)">${parseFloat(s.importo||0).toLocaleString('it-IT',{style:'currency',currency:'EUR'})}</div>
+        <div style="font-weight:900;font-size:15px;color:var(--danger)">${parseFloat(s.importo||0).toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'})}</div>
         ${metodoHtml}
         <div style="display:flex;gap:4px">
           <button type="button" class="btn btn-ghost" onclick="editSpesa('${s.id}')" title="Modifica">✏️</button>
@@ -25675,7 +25675,7 @@ function renderSpese(){
     }
     cont.appendChild(div);
   });
-  document.getElementById('spese-total').textContent=tot.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+  document.getElementById('spese-total').textContent=tot.toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
   if(!spese.length)cont.innerHTML=`<div class="empty-state"><div class="ei">💸</div><p>Nessuna spesa registrata</p></div>`;
 }
 function addSpesa(){
@@ -25710,7 +25710,7 @@ function saveSpesa(id){
 function updateSpesa(id,field,val){
   const db=getDb();const s=db?.spese?.find(x=>x.id===id);
   if(s){s[field]=field==='importo'?parseFloat(val)||0:val;saveStorage();
-    if(field==='importo')document.getElementById('spese-total').textContent=(db.spese.reduce((a,x)=>a+(parseFloat(x.importo)||0),0)).toLocaleString('it-IT',{style:'currency',currency:'EUR'});}
+    if(field==='importo')document.getElementById('spese-total').textContent=(db.spese.reduce((a,x)=>a+(parseFloat(x.importo)||0),0)).toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});}
 }
 function deleteSpesa(id){
   showConfirm('Eliminare questa spesa?',()=>{
@@ -39535,7 +39535,7 @@ function animateCounters(){
       const current = startVal + (target - startVal) * ease;
       // Formatta come l'originale
       if(hasDecimals){
-        el.textContent = prefix + current.toLocaleString('it-IT', {minimumFractionDigits:2, maximumFractionDigits:2}) + suffix;
+        el.textContent = prefix + current.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'}) + suffix;
       } else {
         el.textContent = prefix + Math.round(current).toLocaleString('it-IT') + suffix;
       }
@@ -39998,7 +39998,7 @@ function anteprimaFotoUtente(input){
 
 function scattaFotoUtente(){
   const modal=document.createElement('div');
-  modal.className='modal-overlay open';
+  modal.className='modal-overlay open'; modal.id='u-webcam-ov';
   modal.innerHTML=`<div class="modal-box" style="max-width:480px;padding:0;overflow:hidden;border-radius:20px">
     <div style="background:linear-gradient(135deg,var(--teal),#2e7d32);padding:14px 20px;display:flex;align-items:center;justify-content:space-between">
       <div style="color:#fff;font-weight:900;font-size:15px">📷 Foto Profilo</div>
@@ -40059,7 +40059,7 @@ function catturaFotoUtente(){
 }
 function chiudiWebcamUtente(){
   if(window._utenteStream){ window._utenteStream.getTracks().forEach(t=>t.stop()); }
-  document.querySelector('.modal-overlay')?.remove();
+  document.getElementById('u-webcam-ov')?.remove();
 }
 function resetFotoUtente(fotoSrc, iniziale){
   const img=document.getElementById('u-foto-img');
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 12/12/2026 11:05 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -96733,5 +96733,194 @@ html[data-pi-tema="scuro"] .avv-i.sosp{background:#3b1414;border-color:#7f1d1d}
 })();
 </script>
 
+<style id="finestre-allineate-2026">
+/* ═══ Finestre dell'amministrazione tutte nello stesso stile (dicembre 2026) ═══
+   Stesso aspetto delle finestre nuove (conferme, timbratura manuale): riquadro arrotondato,
+   titolo pulito, X tonda, Salva e Annulla sempre visibili in fondo. Cambia solo la grafica. */
+.fx-box:not(#fx-z){ --fx-card:var(--card,#fff); --fx-card2:#f4f6fa; --fx-txt:var(--text,#0f172a); --fx-sub:var(--text-muted,#64748b); --fx-line:var(--border,#e6eaf1); --fx-acc:#1f4580; --fx-err:#dc2626 }
+html[data-pi-tema="scuro"] .fx-box:not(#fx-z){ --fx-card:#141b2b; --fx-card2:#1b2436; --fx-txt:#e8edf6; --fx-sub:#97a3b8; --fx-line:#232d42; --fx-acc:#6f9bff; --fx-err:#f87171 }
+
+html body .modal-overlay .fx-box:not(#fx-z){ position:relative !important; background:var(--fx-card) !important; color:var(--fx-txt); border-radius:24px !important; padding:22px 22px 0 !important; box-shadow:0 24px 70px rgba(0,0,0,.28) !important; max-height:88vh !important; overflow-y:auto !important; box-sizing:border-box; animation:fxIn .2s cubic-bezier(.2,.9,.3,1.2) !important; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,system-ui,sans-serif }
+html body .modal-overlay .fx-box:not(.fx-bar-ok):not(#fx-z){ padding-bottom:20px !important }
+@keyframes fxIn{ from{ opacity:0; transform:scale(.96) } }
+@media (min-width:717px){ html body .modal-overlay.open:has(> .fx-box:not(#fx-z)), html body .modal-overlay[style*="flex"]:has(> .fx-box:not(#fx-z)){ align-items:center !important; padding:24px 0 !important } }
+
+/* titolo */
+html body .modal-overlay .fx-box:not(#fx-z) .fx-head{ justify-content:flex-start !important; display:flex !important; align-items:center !important; gap:10px; margin:0 0 16px !important; padding:0 44px 0 0 !important; background:none !important; border:0 !important }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-tit{ font-size:19px !important; font-weight:750 !important; line-height:1.3 !important; letter-spacing:-.01em !important; color:var(--fx-txt) !important; text-transform:none !important; margin:0 44px 16px 0 !important; padding:0 !important; display:flex; align-items:center; gap:8px; background:none !important }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-head .fx-tit{ margin:0 !important }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-tit svg{ width:20px; height:20px; flex:0 0 auto }
+
+/* X tonda in alto a destra */
+html body .modal-overlay .fx-box:not(#fx-z) .fx-x{ position:absolute !important; top:16px !important; right:16px !important; width:34px !important; height:34px !important; min-width:0 !important; padding:0 !important; margin:0 !important; border:0 !important; border-radius:50% !important; background:var(--fx-card2) !important; color:var(--fx-sub) !important; font-size:20px !important; line-height:34px !important; text-align:center; display:flex !important; align-items:center; justify-content:center; cursor:pointer; z-index:3; box-shadow:none !important }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-x:hover{ color:var(--fx-txt) !important }
+
+/* campi */
+html body .modal-overlay .fx-box:not(#fx-z) .form-label, html body .modal-overlay .fx-box:not(#fx-z) label.form-label{ font-size:13px !important; font-weight:650 !important; color:var(--fx-sub) !important; text-transform:none !important; letter-spacing:0 !important; margin-bottom:6px !important }
+html body .modal-overlay .fx-box:not(#fx-z) .form-control{ border-radius:12px !important; min-height:44px; border:1.5px solid transparent !important; background:var(--fx-card2) !important; color:var(--fx-txt) !important; font-size:15px !important; box-shadow:none !important; box-sizing:border-box }
+html body .modal-overlay .fx-box:not(#fx-z) textarea.form-control{ min-height:88px }
+html body .modal-overlay .fx-box:not(#fx-z) .form-control:focus{ border-color:var(--fx-acc) !important; outline:0 !important }
+html body .modal-overlay .fx-box:not(#fx-z) .form-control[readonly]{ background:transparent !important; border-color:var(--fx-line) !important }
+
+/* barra dei pulsanti: sempre visibile in fondo */
+html body .modal-overlay .fx-box:not(#fx-z) .fx-bar{ position:sticky !important; bottom:0 !important; z-index:2; display:flex !important; flex-wrap:nowrap !important; gap:10px !important; justify-content:stretch !important; margin:18px -22px 0 !important; padding:12px 22px calc(16px + env(safe-area-inset-bottom,0px)) !important; background:var(--fx-card) !important; border-top:1px solid var(--fx-line) !important; border-radius:0 !important; width:auto !important }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-bar > *{ margin:0 !important }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-bar > button, html body .modal-overlay .fx-box:not(#fx-z) .fx-bar > a.btn{ flex:1 1 0 !important; min-height:48px !important; height:auto !important; border:0 !important; border-radius:14px !important; padding:12px 14px !important; font-size:15.5px !important; font-weight:650 !important; text-transform:none !important; letter-spacing:0 !important; line-height:1.2 !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:8px; box-shadow:none !important; width:auto !important; max-width:none !important; cursor:pointer }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-bar > .fx-si{ background:var(--fx-acc) !important; color:#fff !important; order:3 }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-bar > .fx-no{ background:var(--fx-card2) !important; color:var(--fx-txt) !important; order:2 }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-bar > .fx-del{ flex:0 0 auto !important; background:color-mix(in srgb,var(--fx-err) 12%,transparent) !important; color:var(--fx-err) !important; order:1 }
+html[data-pi-tema="scuro"] body .modal-overlay .fx-box:not(#fx-z) .fx-bar > .fx-si{ color:#0a0f1a !important }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-bar > button:active{ transform:scale(.98) }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-bar > button svg{ width:18px; height:18px }
+
+/* telefono: sale dal basso, come le altre */
+@media (max-width:716px){
+  html body .modal-overlay .fx-box:not(#fx-z){ border-radius:24px 24px 0 0 !important; max-height:92vh !important; padding:18px 18px 0 !important; animation:fxSu .22s cubic-bezier(.2,.8,.2,1) !important; width:100% !important; max-width:none !important }
+  html body .modal-overlay .fx-box:not(.fx-bar-ok):not(#fx-z){ padding-bottom:calc(18px + env(safe-area-inset-bottom,0px)) !important }
+  html body .modal-overlay .fx-box:not(#fx-z) .fx-bar{ margin:16px -18px 0 !important; padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px)) !important }
+  html body .modal-overlay .fx-box:not(#fx-z) .fx-x{ top:14px !important; right:14px !important }
+  html body .modal-overlay .fx-box::before{ margin:-4px auto 12px !important }
+}
+@keyframes fxSu{ from{ transform:translateY(100%) } }
+
+/* ── Gestisci pagamento: righe compatte al posto dei tre riquadri grandi ── */
+#modal-acconto .fx-box:not(#fx-z){ max-width:720px !important }
+#modal-acconto .fx-box:not(#fx-z) > div[style*="grid"]{ display:flex !important; flex-direction:column !important; gap:10px !important; margin-top:12px !important }
+#modal-acconto .fx-box:not(#fx-z) > div[style*="grid"] > div{ display:grid !important; grid-template-columns:104px 1fr 1.25fr 1.25fr; gap:10px !important; align-items:end; border:1px solid var(--fx-line) !important; background:var(--fx-card) !important; border-radius:16px !important; padding:12px 14px !important }
+#modal-acconto .fx-box:not(#fx-z) > div[style*="grid"] > div > div:first-child{ display:flex !important; flex-direction:column !important; align-items:flex-start !important; justify-content:center !important; gap:6px; margin:0 !important; align-self:center }
+#modal-acconto .fx-box:not(#fx-z) > div[style*="grid"] > div h4{ font-size:13px !important; font-weight:750 !important; letter-spacing:.02em; color:var(--fx-acc) !important; margin:0 !important }
+#modal-acconto .fx-box:not(#fx-z) > div[style*="grid"] > div h4 + button{ background:color-mix(in srgb,var(--fx-acc) 12%,transparent) !important; border:0 !important; color:var(--fx-acc) !important; padding:4px 10px !important; min-height:0 !important; height:auto !important; border-radius:8px !important; font-size:11.5px !important; font-weight:750 !important; letter-spacing:.03em; box-shadow:none !important; cursor:pointer; line-height:1.3 !important }
+#modal-acconto .fx-box:not(#fx-z) > div[style*="grid"] > div .form-group{ margin:0 !important }
+#modal-acconto .fx-box:not(#fx-z) > div[style*="grid"] > div:has(#acc-saldo-imp){ border-color:color-mix(in srgb,#16a34a 45%,transparent) !important; background:color-mix(in srgb,#16a34a 6%,var(--fx-card)) !important }
+#modal-acconto .fx-box:not(#fx-z) > div[style*="grid"] > div:has(#acc-saldo-imp) h4{ color:#15803d !important }
+#modal-acconto .fx-box:not(#fx-z) > div[style*="grid"] > div:has(#acc-saldo-imp) h4 + button{ color:#15803d !important; background:color-mix(in srgb,#16a34a 14%,transparent) !important }
+#modal-acconto .fx-box:not(#fx-z) > div[style*="border:2px solid #ff9800"]{ border:1px solid color-mix(in srgb,#f59e0b 50%,transparent) !important; border-radius:16px !important; padding:12px 14px !important; margin-top:12px !important }
+@media (max-width:716px){
+  #modal-acconto .fx-box:not(#fx-z) > div[style*="grid"] > div{ grid-template-columns:1fr 1fr; padding:12px !important }
+  #modal-acconto .fx-box:not(#fx-z) > div[style*="grid"] > div > div:first-child{ grid-column:1 / -1; flex-direction:row !important; justify-content:space-between !important; align-items:center !important }
+  #modal-acconto .fx-box:not(#fx-z) > div[style*="grid"] > div .form-group:last-child{ grid-column:1 / -1 }
+}
+
+/* ── barra in alto: niente più pezzi accavallati sui portatili ── */
+@media (min-width:1101px){
+  #header .hlogo{ min-width:0 !important }
+  #header .hlogo > div{ min-width:0 !important; max-width:100% }
+  #header-search-wrap{ flex:0 1 300px !important; min-width:150px !important; width:auto !important }
+  #header-search-input{ width:100% !important; min-width:0 !important }
+}
+@media (min-width:1101px) and (max-width:1599px){ #header-build-badge{ display:none !important } }
+
+/* intestazione e corpo delle finestre con .modal-header/.modal-body: niente rientri doppi */
+html body .modal-overlay .fx-box:not(#fx-z) > .modal-header, html body .modal-overlay .fx-box:not(#fx-z) > .modal-body{ padding:0 !important; border:0 !important; background:none !important }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-bar{ flex-direction:row !important }
+html body .modal-overlay .fx-box:not(#fx-z) .fx-bar > button, html body .modal-overlay .fx-box:not(#fx-z) .fx-bar > a.btn{ min-width:0 !important }
+
+/* Timbratura manuale: Salva e Annulla sempre visibili anche con tanti volontari */
+html body .modal-overlay .modal-box div:has(> #stm-salva){ position:sticky !important; bottom:0 !important; z-index:2; background:var(--card,#fff) !important; padding-top:12px !important; padding-bottom:calc(6px + env(safe-area-inset-bottom,0px)) !important; border-top:1px solid var(--border,#e6eaf1) }
+html[data-pi-tema="scuro"] body .modal-overlay .modal-box div:has(> #stm-salva){ background:#141b2b !important }
+
+html body .modal-overlay .fx-box.fx-bar-ok:not(#fx-z){ padding-bottom:0 !important }
+
+</style>
+<script id="finestre-allineate-2026-js">
+/* Finestre dell'amministrazione nello stile nuovo (dicembre 2026).
+   1) Le finestre scritte dentro le pagine vengono spostate in fondo al documento: dentro una pagina
+      restavano sotto la barra del telefono (pulsanti coperti) o partivano a metà schermo.
+   2) Quando una finestra si apre, riconosco titolo, X e pulsanti e do loro le classi del nuovo stile.
+      Non cambia niente di quello che fanno: stessi pulsanti, stessi comandi. */
+(function(){
+  var ESCLUSE = /^(modal-webcam|modal-confirm|cal-modal-giorno|u-webcam-ov)$/;
+  var SI = /^(salva|conferma|aggiungi|crea|invia|ok|applica|registra|stampa|genera|importa|carica|procedi|salva modifiche)\b/i;
+  var NO = /^(annulla|chiudi|indietro|no)\b/i;
+  var DEL = /^(elimina|cancella|rimuovi)\b/i;
+  function testo(el){ return String(el.textContent || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim(); }
+  function spostaInBody(){
+    try{
+      var main = document.getElementById('main'); if(!main) return;
+      main.querySelectorAll('.modal-overlay').forEach(function(m){ if(!ESCLUSE.test(m.id || '')) document.body.appendChild(m); });
+    }catch(e){}
+  }
+  function eX(b){ var t = String(b.textContent || '').trim(); return b.classList.contains('modal-close') || /^[×✕✖x]$/i.test(t) || (t === '' && /chiudi|close/i.test(b.title || b.getAttribute('aria-label') || '')); }
+  function sistemaTesto(el){
+    // titoli scritti tutti in maiuscolo ("NUOVA VOCE") → "Nuova voce"
+    try{
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+      while((n = w.nextNode())){ var v = n.nodeValue; if(/[A-ZÀ-Ý]{3}/.test(v) && v === v.toUpperCase() && /[A-Z]/.test(v)){ var l = v.toLowerCase(); n.nodeValue = l.replace(/\p{L}/u, function(c){ return c.toUpperCase(); }); } }
+    }catch(e){}
+  }
+  function normalizza(ov){
+    if(!ov || ESCLUSE.test(ov.id || '')) return;
+    var box = ov.querySelector(':scope > .modal-box, :scope > .modal'); if(!box || box.dataset.fx) return;
+    if(box.querySelector('[class^="stm-"], [class*=" stm-"], video, canvas')) return;   // finestre già nuove o con fotocamera
+    if(/padding:\s*0[;\s]/.test(box.getAttribute('style') || '')) return;             // finestre con impaginazione tutta propria
+    box.dataset.fx = '1'; box.classList.add('fx-box');
+    try{
+      // X
+      var xs = [].filter.call(box.querySelectorAll('button'), eX);
+      var x = xs[0];
+      if(x){ x.classList.add('fx-x'); if(!x.getAttribute('aria-label')) x.setAttribute('aria-label', 'Chiudi'); }
+      // titolo
+      var tit = box.querySelector(':scope > .modal-title, :scope > .modal-header .modal-title, :scope > .modal-header > *:first-child');
+      var head = null;
+      if(!tit){
+        var primo = [].find.call(box.children, function(c){ return c.tagName !== 'INPUT' && c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE' && c.offsetParent !== null; });
+        if(primo && !primo.querySelector('input,select,textarea') && testo(primo).length > 0 && testo(primo).length < 70){
+          if(x && primo.contains(x) && primo !== x){ head = primo; tit = [].find.call(primo.children, function(c){ return c !== x && !c.contains(x); }) || null; }
+          else if(primo.children.length <= 2 && !primo.querySelector('button')) tit = primo;
+        }
+      } else if(tit.parentElement && tit.parentElement.classList.contains('modal-header')) head = tit.parentElement;
+      if(head) head.classList.add('fx-head');
+      if(tit){ tit.classList.add('fx-tit'); sistemaTesto(tit); }
+      // pulsanti in fondo: l'ultimo gruppo fatto solo di pulsanti con Salva / Annulla / Chiudi / Elimina
+      var cand = [].filter.call(box.querySelectorAll('button'), function(b){ var t = testo(b); return !b.classList.contains('fx-x') && (SI.test(t) || NO.test(t) || DEL.test(t)); });
+      var ultimo = cand[cand.length - 1];
+      if(ultimo){
+        var gruppo = ultimo.parentElement;
+        var soloBottoni = gruppo && gruppo !== box && [].every.call(gruppo.children, function(c){ return c.tagName === 'BUTTON' || c.tagName === 'A' || (c.tagName === 'INPUT' && c.type === 'hidden') || c.offsetParent === null; });
+        if(gruppo === box){
+          var bar = document.createElement('div');
+          var tutti = cand.filter(function(b){ return b.parentElement === box; });
+          box.insertBefore(bar, tutti[0]); tutti.forEach(function(b){ bar.appendChild(b); }); gruppo = bar; soloBottoni = true;
+        }
+        if(soloBottoni && gruppo.querySelectorAll('button').length <= 4 && !gruppo.closest('.fx-bar')){
+          // la barra deve stare in fondo alla finestra, non dentro una lista
+          var fondo = gruppo, ok = true;
+          while(fondo.parentElement && fondo.parentElement !== box){ var p = fondo.parentElement; if(p.lastElementChild !== fondo && [].slice.call(p.children, [].indexOf.call(p.children, fondo) + 1).some(function(c){ return c.offsetParent !== null && testo(c); })){ ok = false; break; } fondo = p; }
+          if(ok){
+            gruppo.classList.add('fx-bar'); box.classList.add('fx-bar-ok');
+            [].forEach.call(gruppo.children, function(b){ if(b.tagName !== 'BUTTON' && b.tagName !== 'A') return; var t = testo(b); b.classList.add(DEL.test(t) ? 'fx-del' : NO.test(t) ? 'fx-no' : 'fx-si'); sistemaTesto(b); });
+          }
+        }
+      }
+    }catch(e){ console.warn('[finestre] stile', e); }
+  }
+  function visibile(m){ return m.classList.contains('open') || /display:\s*flex/.test(m.getAttribute('style') || ''); }
+  function controlla(m){ if(m && m.classList && m.classList.contains('modal-overlay') && visibile(m)) normalizza(m); }
+  function avvia(){
+    spostaInBody();
+    document.querySelectorAll('.modal-overlay').forEach(controlla);
+    new MutationObserver(function(muts){
+      muts.forEach(function(mu){
+        if(mu.type === 'attributes') controlla(mu.target);
+        else mu.addedNodes.forEach(function(n){ if(n.nodeType !== 1) return; if(n.classList.contains('modal-overlay')){ if(n.parentElement && n.parentElement.closest && n.parentElement.closest('#main')) document.body.appendChild(n); controlla(n); } });
+      });
+    }).observe(document.body, { subtree:true, childList:true, attributes:true, attributeFilter:['class','style'] });
+    // il contenuto di alcune finestre si ridisegna a ogni apertura: ricontrollo all'apertura
+    var oo = window.openModal;
+    if(typeof oo === 'function' && !oo._fx){ window.openModal = function(id){ var r = oo.apply(this, arguments); try{ var m = document.getElementById(id); if(m){ if(m.parentElement && m.parentElement.closest('#main')) document.body.appendChild(m); var b = m.querySelector(':scope > .fx-box'); if(b && !b.querySelector('.fx-bar') && !b.dataset.fx2){ b.dataset.fx2 = '1'; delete b.dataset.fx; normalizza(m); } } }catch(e){} return r; }; window.openModal._fx = true; }
+    // barra in alto: se al caricamento non è stata scritta la data dell'aggiornamento, uso quella del file
+    try{
+      var bb = document.getElementById('header-build-badge');
+      if(bb && /__BUILD/.test(bb.textContent || '')){
+        var d = new Date(document.lastModified);
+        if(!isNaN(d) && Math.abs(Date.now() - d.getTime()) > 10000) bb.textContent = 'Agg. ' + d.toLocaleDateString('it-IT', { day:'2-digit', month:'2-digit' }) + ' ' + d.toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit' });
+        else bb.style.display = 'none';
+      }
+    }catch(e){}
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
+})();
+
+</script>
 </body>
 </html>
