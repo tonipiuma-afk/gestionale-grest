@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 14/12/2026 22:12</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 14/12/2026 22:12 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -97127,7 +97127,7 @@ html[data-pi-tema="scuro"] .nat-luci .filo, #portale-totem .nat-luci .filo, .pe2
 html[data-pi-tema="scuro"] .nat-auguri, #portale-totem .nat-auguri, .pe2-hero .nat-auguri{ color:#fecaca; background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.25) }
 
 /* Home: alberello al posto del sole */
-html.natale .gv-fascia .gv-f-deco{ display:none !important }
+
 .nat-albero{ position:absolute; right:22px; top:50%; width:74px; height:92px; transform:translateY(-50%); pointer-events:none; z-index:0 }
 .nat-albero .st{ transform-origin:50% 50%; animation:natStella 3s ease-in-out infinite }
 .nat-albero .pl{ animation:natLuce 2.2s ease-in-out infinite } .nat-albero .pl.b2{ animation-delay:.7s } .nat-albero .pl.b3{ animation-delay:1.4s }
@@ -97144,16 +97144,6 @@ html.natale .gv-fascia .gv-f-deco{ display:none !important }
 
 /* ── Colori di Natale: verde abete, rosso e oro al posto del blu e dell'arancio ── */
 html.natale{ --nat-abete:#14452f; --nat-abete2:#0f3a27; --nat-rosso:#c62828; --nat-rosso2:#fdecec; --nat-oro:#d4a017 }
-/* gestionale: resta il blu notte (è usato in centinaia di punti), con la riga dell'area rossa e l'oro sulle voci attive */
-html.natale body.sobrio #sidebar .nav-item.active{ box-shadow:inset 3px 0 0 #d4a017 !important }
-html.natale body[data-area="grest"], html.natale body[data-area="hub"]{ --gv-acc:#e53935; --gv-acc-t:#c62828 }
-html.natale body[data-area="ist"]{ --gv-acc:#d4a017; --gv-acc-t:#a16207 }
-html.natale body[data-area="scu"]{ --gv-acc:#22c55e; --gv-acc-t:#15803d }
-html.natale[data-pi-tema="scuro"] body[data-area="grest"], html.natale[data-pi-tema="scuro"] body[data-area="hub"]{ --gv-acc:#f87171; --gv-acc-t:#fca5a5 }
-/* accesso: notte verde con un bagliore dorato */
-html.natale #login-screen{ background:radial-gradient(ellipse at 50% 0%, rgba(212,160,23,.18), transparent 55%), radial-gradient(ellipse at 15% 100%, rgba(198,40,40,.22), transparent 50%), linear-gradient(180deg,#0b2a1c,#071a12) !important }
-html.natale #login-screen .login-box{ border-color:rgba(212,160,23,.28) !important; background:rgba(255,255,255,.05) !important }
-html.natale #login-screen .btn-primary, html.natale #login-screen button[onclick*="loginSubmit"]{ background:linear-gradient(180deg,#d32f2f,#b71c1c) !important; border-color:#b71c1c !important; box-shadow:0 8px 24px rgba(183,28,28,.35) !important }
 /* portali animatori e famiglie: accento rosso al posto dell'arancio */
 html.natale #portale-genitore.pgx, html.natale #portale-animatore.pax{ --x-acc:#c62828; --x-acc2:#fdecec; --pa-accent:#c62828 }
 html.natale #portale-genitore.pgx.pg-dark, html.natale #portale-animatore.pax.pa-dark{ --x-acc:#f87171; --x-acc2:rgba(248,113,113,.15) }
@@ -97169,7 +97159,7 @@ html.natale #portale-educatore .pe2-hero{ background:radial-gradient(ellipse at 
 html.natale #portale-totem #pt-header{ background:linear-gradient(90deg,rgba(11,42,28,.96),rgba(20,69,47,.96)) !important; border-bottom:1px solid rgba(212,160,23,.35) !important }
 html.natale #portale-totem{ --pt-acc:#e53935; --pt-acc-rgb:229,57,53 }
 
-.gv-fascia .nat-auguri{ background:#fff !important; color:#b91c1c !important; border-color:rgba(185,28,28,.25) !important; margin-left:0; margin-top:4px }
+
 
 /* ── 5. Capodanno (31 dic – 1 gen): coriandoli dorati e luci d'oro. Epifania (6 gen): la Befana ── */
 .nat-fiocco.c > i{ width:70%; height:40%; border-radius:2px; background:var(--cc,#d4a017); opacity:.95; animation:natCoriandolo calc(var(--d) / 5) linear var(--r) infinite }
@@ -97178,7 +97168,7 @@ html.natale #portale-totem{ --pt-acc:#e53935; --pt-acc-rgb:229,57,53 }
 @keyframes natBefana{ 0%{ transform:translate(0,0) rotate(4deg) } 25%{ transform:translate(-30vw,-3vh) rotate(-3deg) } 50%{ transform:translate(-60vw,2vh) rotate(3deg) } 75%{ transform:translate(-90vw,-2vh) rotate(-4deg) } 100%{ transform:translate(calc(-100vw - 360px),0) rotate(0) } }
 
 /* ── 6. saluto d'apertura: la stella cometa attraversa lo schermo e prende il posto del sole ── */
-html.natale #ap-ov .ap-sole:not(:has(img)){ background:none !important; box-shadow:none !important; opacity:0 !important }
+html.natale #ap-ov.ap-s .ap-sole:not(:has(img)){ background:none !important; box-shadow:none !important; opacity:0 !important }
 .nat-cometa{ position:absolute; left:50%; top:-110px; width:60px; height:60px; margin-left:-30px; pointer-events:none; z-index:2; animation:natCometaArriva 1.9s cubic-bezier(.2,.75,.25,1) both }
 .nat-cometa svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; animation:natStella 2.4s 1.9s ease-in-out infinite; filter:drop-shadow(0 0 12px rgba(250,204,21,.85)) drop-shadow(0 0 30px rgba(250,204,21,.45)) }
 .nat-cometa::before{ content:''; position:absolute; right:50%; top:50%; width:46vw; height:5px; margin-top:-2.5px; border-radius:5px; transform-origin:right center; transform:rotate(-14deg); background:linear-gradient(90deg, rgba(253,224,71,0), rgba(253,224,71,.55) 70%, rgba(255,255,255,.95)); filter:blur(.6px); animation:natCoda 1.9s ease-out both }
@@ -97269,16 +97259,13 @@ html.natale #ap-ov .ap-sole:not(:has(img)){ background:none !important; box-shad
     try{
       // la neve scende solo nelle schermate "di benvenuto": accesso, Home e portali. Mai nelle pagine di lavoro.
       var portale = ['portale-animatore', 'portale-genitore', 'portale-educatore', 'portale-totem'].some(vis);
-      var accesso = vis('login-screen');
-      var home = !!document.querySelector('#view-hub.active');
-      html.classList.toggle('nat-neve-on', portale || accesso || home);
-      ['header', 'pax-testa', 'pgx-testa', 'pt-header'].forEach(function(id){ var e = document.getElementById(id); if(e && e.offsetParent !== null || (e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none')) festone(e); });
-      document.querySelectorAll('.pe2-hero, #login-screen .login-box').forEach(festone);
-      document.querySelectorAll('.pgx-av, .pe2-av, #user-badge').forEach(cappello);
+      // solo nei portali: il gestionale (amministratori e gestori) e la schermata di accesso restano normali
+      html.classList.toggle('nat-neve-on', portale);
+      ['pax-testa', 'pgx-testa', 'pt-header'].forEach(function(id){ var e = document.getElementById(id); if(e && e.offsetParent !== null || (e && getComputedStyle(e).position === 'fixed' && getComputedStyle(e).display !== 'none')) festone(e); });
+      document.querySelectorAll('.pe2-hero').forEach(festone);
+      document.querySelectorAll('.pgx-av, .pe2-av').forEach(cappello);
       ['pax-sotto', 'pgx-sotto', 'pt-logo-nome'].forEach(function(id){ auguri(document.getElementById(id)); });
-      document.querySelectorAll('.gv-fascia .ho-date, .pe2-ruolo, .pe2-io .pe2-nome + div').forEach(function(e){ if(e.closest('.gv-fascia') || e.closest('.pe2-io')) auguri(e); });
-      var fa = document.querySelector('.gv-fascia');
-      if(fa && !fa.querySelector('.nat-albero')) fa.insertAdjacentHTML('beforeend', ALBERO);
+
     }catch(e){}
   }
 
@@ -97294,7 +97281,7 @@ html.natale #ap-ov .ap-sole:not(:has(img)){ background:none !important; box-shad
   /* 6. saluto d'apertura: stella cometa e cielo stellato */
   var COMETA = '<div class="nat-cometa" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1.5l2.9 6.8 7.4.6-5.6 4.9 1.7 7.2L12 17.2 5.6 21l1.7-7.2L1.7 8.9l7.4-.6z" fill="#facc15" stroke="#fff7c2" stroke-width=".8"/></svg></div>';
   function cometa(ov){
-    if(!ov || ov._nat) return; ov._nat = true;
+    if(!ov || ov._nat || ov.classList.contains('ap-g')) return; ov._nat = true;   // non nell'apertura del gestionale
     try{
       var cielo = '<div class="nat-cielo" aria-hidden="true">';
       for(var i = 0; i < 18; i++) cielo += '<b style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 45).toFixed(1) + '%;animation-delay:' + (Math.random() * 2.6).toFixed(2) + 's"></b>';
