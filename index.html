@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 15/12/2026 12:50</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 15/12/2026 12:50 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -97524,7 +97524,7 @@ html[data-pi-tema="scuro"] body :is(.imz-modal .imz-mf, .np-ov .np-a, .scureg-ov
 #sc-operatori-lista .fx3-bar i{ position:absolute; left:0; top:0; bottom:0; border-radius:4px }
 #sc-operatori-lista .fx3-bar u{ position:absolute; top:-3px; bottom:-3px; width:2px; border-radius:1px; background:#475569; text-decoration:none }
 #sc-operatori-lista .fx3-rit{ font-size:12px; font-weight:650 }
-#sc-operatori-lista .fx3-st{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:12px }
+#sc-operatori-lista .fx3-st{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:12px }
 #sc-operatori-lista .fx3-st > div{ background:var(--bg,#f1f5f9); border-radius:10px; padding:6px 8px; min-width:0 }
 #sc-operatori-lista .fx3-st b{ display:block; font-size:14px; font-weight:750; color:var(--text,#0f172a) }
 #sc-operatori-lista .fx3-st span{ display:block; font-size:11px; color:var(--text-muted,#64748b); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
@@ -97554,6 +97554,13 @@ html[data-pi-tema="scuro"] #sc-operatori-lista .fx3-bar u{ background:#cbd5e1 }
   #sc-operatori-lista .fx3-st span{ font-size:9.5px; letter-spacing:-.01em }
 }
 
+#sc-operatori-lista .fx3-st b small{ font-size:11.5px; font-weight:650; color:var(--text-muted,#64748b) }
+#sc-operatori-lista .fx3-st em{ display:block; height:3px; border-radius:2px; background:rgba(100,116,139,.18); margin-top:5px; overflow:hidden }
+#sc-operatori-lista .fx3-st em i{ display:block; height:100%; background:#64748b; border-radius:2px }
+#sc-operatori-lista .fx3-st > .warn em i{ background:#d97706 } #sc-operatori-lista .fx3-st > .alt em i{ background:#dc2626 }
+#sc-operatori-lista .fx3-st > .warn b small{ color:#92400e } #sc-operatori-lista .fx3-st > .alt b small{ color:#991b1b }
+@media (max-width:600px){ #sc-operatori-lista .fx3-st{ grid-template-columns:repeat(2,minmax(0,1fr)) } #sc-operatori-lista .fx3-st > div{ text-align:left } #sc-operatori-lista .fx3-st span{ font-size:10px; white-space:normal; line-height:1.2 } }
+
 </style>
 <script id="volontari-schede-2026-js">
 /* Servizio Civile › Volontari: ogni scheda con nome su una riga, ore confrontate con dove "dovrebbe" essere oggi
@@ -97563,6 +97570,13 @@ html[data-pi-tema="scuro"] #sc-operatori-lista .fx3-bar u{ background:#cbd5e1 }
   function ore(h){ return (typeof scFmtOre === 'function') ? scFmtOre(h) : Math.round(h) + 'h'; }
   function num(f, d){ try{ var v = f(); return (v == null || isNaN(v)) ? d : +v; }catch(e){ return d; } }
   function casella(n, testo, warn, max){ var cl = (max != null && n >= max) ? 'alt' : ((warn != null && n >= warn && n > 0) ? 'warn' : ''); return '<div' + (cl ? ' class="' + cl + '"' : '') + '><b>' + n + '</b><span>' + testo + '</span></div>'; }
+  // "3 di 10": giorni usati sul massimo, con una barretta; gialla vicino al limite, rossa al limite
+  function conta(n, max, warn, testo){
+    var cl = (max && n >= max) ? 'alt' : ((warn && n >= warn && n > 0) ? 'warn' : '');
+    var pct = max ? Math.min(100, Math.round(n / max * 100)) : 0;
+    return '<div' + (cl ? ' class="' + cl + '"' : '') + ' title="' + testo + ': ' + n + (max ? ' giorni su ' + max : ' giorni') + '"><b>' + n + (max ? '<small> di ' + max + '</small>' : '') + '</b><span>' + testo + '</span>'
+      + (max ? '<em><i style="width:' + pct + '%"></i></em>' : '') + '</div>';
+  }
   function rifai(c){
     var m = /scApriDettaglioOp\('([^']+)'\)/.exec(c.getAttribute('onclick') || ''); if(!m) return;
     var id = m[1], sc = scGetDb(), op = (scGetOperatori() || []).find(function(o){ return o.id === id; }); if(!op) return;
@@ -97595,9 +97609,10 @@ html[data-pi-tema="scuro"] #sc-operatori-lista .fx3-bar u{ background:#cbd5e1 }
       + '<div class="fx3-bar"><i style="width:' + Math.min(100, Math.max(0, pct)) + '%;background:' + col + '"></i>' + (atteso != null && pct < 100 ? '<u style="left:calc(' + (atteso * 100).toFixed(1) + '% - 1px)" title="Dove dovrebbe essere oggi"></u>' : '') + '</div>'
       + '<div class="fx3-rit" style="color:' + col + '">' + riga + '</div>'
       + '<div class="fx3-st">'
-      + casella(gg, 'giorni')
-      + casella(mal, 'malattia', num(scGetWarnMalattia, null), num(scGetMaxMalattia, null))
-      + '<div' + ((po >= num(scGetMaxPermOrd, 1e9) || ps >= (+st.maxPStr || 1e9)) ? ' class="alt"' : ((po >= num(scGetWarnPermOrd, 1e9) || ps >= num(scGetWarnPermStr, 1e9)) && (po + ps) > 0 ? ' class="warn"' : '')) + ' title="Permessi ordinari · straordinari"><b>' + po + ' · ' + ps + '</b><span>permessi</span></div>'
+      + '<div><b>' + gg + '</b><span>giorni fatti</span></div>'
+      + conta(mal, num(scGetMaxMalattia, null), num(scGetWarnMalattia, null), 'malattia')
+      + conta(po, num(scGetMaxPermOrd, null), num(scGetWarnPermOrd, null), 'permessi ordinari')
+      + conta(ps, (+st.maxPStr || null), num(scGetWarnPermStr, null), 'permessi straord.')
       + '</div>';
     c.innerHTML = h; c.classList.add('fx3'); c.dataset.fx3 = '1';
   }
@@ -97651,6 +97666,8 @@ html[data-pi-tema="scuro"] #sc-operatori-lista .fx3-bar u{ background:#cbd5e1 }
 .scp-grid.fx4.fx4-chiusa > .scp-card:nth-child(n+7){ display:none }
 @media (max-width:600px){ .scp-grid.fx4{ grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px !important } .scp-grid.fx4.fx4-chiusa > .scp-card:nth-child(n+5){ display:none } }
 .scp-grid.fx4 .scp-stato.on{ display:none !important }
+/* Servizio Civile › Presenze: la mappa del mese non serve */
+#sc-presenze-body .gv-hm{ display:none !important }
 
 </style>
 <script id="presenze-scu-gruppi-2026-js">
