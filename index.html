@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 15/12/2026 12:58</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 15/12/2026 12:58 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -77014,18 +77014,18 @@ function _icDisegna(root, R, sel, da, al, gEv){
   h += '<div class="ic-filtri">' + chip('imp', 'Impegni', '#2563eb') + (_icGoogleOn() && (_icImp().gTurni || []).length ? chip('turni', 'Turni educatori', ICAL_C_TURNI) : '') + (_icGoogleOn() ? (_icImp().gMostra || []).map(function(id, n){ var on = (F.gcal || {})[id] !== false; return '<button type="button" class="ic-f' + (on ? ' on' : '') + '" style="--c:' + _icCalColore(id) + '" onclick="icFiltroCal(' + n + ')"><i></i>' + _icE(_icCalNome(id)) + '</button>'; }).join('') : '') + chip('scad', 'Scadenze', ICAL_C_SCAD) + (typeof avvisiOccorrenze === 'function' ? chip('avv', 'Avvisi', ICAL_C_AVV) : '') + '</div>';
   if(_ICAL.vista === 'agenda'){
     var gg = Object.keys(perG).sort();
-    h += '<div class="ic-agenda">' + (gg.length ? gg.map(function(d){ return '<div class="ic-ag-g"><div class="ic-ag-d' + (d === oggi ? ' oggi' : '') + '">' + _icE(_icFmtG(d)) + '</div>' + perG[d].map(_icRiga).join('') + '</div>'; }).join('') : '<div class="ic-vuoto">Nessun impegno nei prossimi 30 giorni.</div>') + '</div>';
+    h += '<div class="ic-agenda">' + (gg.length ? gg.map(function(d){ return '<div class="ic-ag-g"><div class="ic-ag-d' + (d === oggi ? ' oggi' : '') + '">' + _icE(_icFmtG(d)) + '</div>' + perG[d].slice().sort(function(a, b){ return (a.fatto ? 1 : 0) - (b.fatto ? 1 : 0); }).map(_icRiga).join('') + '</div>'; }).join('') : '<div class="ic-vuoto">Nessun impegno nei prossimi 30 giorni.</div>') + '</div>';
   } else {
     h += '<div class="ic-corpo"><div class="ic-mesegrid"><div class="ic-gs">' + ICAL_GIORNI.map(function(g){ return '<span>' + g + '</span>'; }).join('') + '</div><div class="ic-celle">';
     for(var d = R.da; d <= R.al; d = _icPiu(d, 1)){
       var L = perG[d] || [], fuori = d.slice(0, 7) !== R.mese;
       h += '<button type="button" class="ic-cella' + (fuori ? ' fuori' : '') + (d === oggi ? ' oggi' : '') + (d === sel ? ' sel' : '') + '" onclick="icGiorno(\'' + d + '\')"' + (edit ? ' ondblclick="icForm(\'\',\'' + d + '\')"' : '') + '><span class="ic-n">' + (+d.slice(8)) + '</span>'
-        + L.slice(0, 3).map(function(x){ return '<span class="ic-pill" style="--c:' + x.c + '"' + (x.fatto ? ' data-fatto="1"' : '') + '>' + (x.ora ? '<b>' + _icE(x.ora) + '</b> ' : '') + _icE(x.fonte === 'turno' && x.persone && x.persone.length ? x.persone.join(', ') : x.titolo) + '</span>'; }).join('')
+        + L.slice().sort(function(a, b){ return (a.fatto ? 1 : 0) - (b.fatto ? 1 : 0); }).slice(0, 3).map(function(x){ return '<span class="ic-pill" style="--c:' + x.c + '"' + (x.fatto ? ' data-fatto="1"' : '') + '>' + (x.ora ? '<b>' + _icE(x.ora) + '</b> ' : '') + _icE(x.fonte === 'turno' && x.persone && x.persone.length ? x.persone.join(', ') : x.titolo) + '</span>'; }).join('')
         + (L.length > 3 ? '<span class="ic-piu" role="button" tabindex="0" onclick="event.stopPropagation();icGiornoTutti(\'' + d + '\')">+' + (L.length - 3) + ' altri</span>' : '')
         + '<span class="ic-punti">' + L.slice(0, 5).map(function(x){ return '<i style="background:' + x.c + '"></i>'; }).join('') + '</span></button>';
     }
     h += '</div></div><div class="ic-giorno"><div class="ic-giorno-h"><b>' + _icE(_icFmtG(sel)) + '</b><span class="ic-gh-az">' + _icBtnAvviso(sel) + (edit ? '<button type="button" class="btn btn-teal btn-sm" onclick="icForm(\'\',\'' + sel + '\')">➕ Aggiungi</button>' : '') + '</span></div>'
-      + ((perG[sel] || []).length ? perG[sel].map(_icRiga).join('') : '<div class="ic-vuoto">Niente in programma.</div>') + '</div></div>';
+      + ((perG[sel] || []).length ? perG[sel].slice().sort(function(a, b){ return (a.fatto ? 1 : 0) - (b.fatto ? 1 : 0); }).map(_icRiga).join('') : '<div class="ic-vuoto">Niente in programma.</div>') + '</div></div>';
   }
   root.innerHTML = h;
 }
@@ -77048,7 +77048,7 @@ function icMese(n){ var m = (_ICAL.mese || _icOggi().slice(0, 7)).split('-'), d 
 function icGiornoTutti(d){
   _ICAL.giorno = d;
   var L = (_ICAL.perG || {})[d] || [], edit = _icEdit();
-  _imzModal('📅 ' + _icE(_icFmtG(d)), L.length ? '<div class="ic-tutti">' + L.map(_icRiga).join('') + '</div>' : '<div class="ic-vuoto">Niente in programma.</div>',
+  _imzModal('📅 ' + _icE(_icFmtG(d)), L.length ? '<div class="ic-tutti">' + L.slice().sort(function(a, b){ return (a.fatto ? 1 : 0) - (b.fatto ? 1 : 0); }).map(_icRiga).join('') + '</div>' : '<div class="ic-vuoto">Niente in programma.</div>',
     '<button type="button" class="btn btn-gray btn-sm" onclick="_imzChiudi();_icRender()">Chiudi</button>' + _icBtnAvviso(d, true) + (edit ? '<button type="button" class="btn btn-teal btn-sm" onclick="_imzChiudi();icForm(\'\',\'' + d + '\')">➕ Aggiungi</button>' : ''));
 }
 /* un giorno di un altro mese (righe grigie) si apre a destra, senza tornare al mese prima */
@@ -97754,5 +97754,117 @@ html[data-pi-tema="scuro"] #sc-operatori-lista .fx3-bar u{ background:#cbd5e1 }
 })();
 
 </script>
+<style id="icone-menu-grest-2026-css">
+/* Menu del GREST: icone a linea colorate per gruppo (sul blu del menu) */
+html body #sidebar :is(#sbg-persone, #sbg-attivita, #sbg-economico, #sbg-tornei, #sbg-gestione, #sbg-org) a .sico{ opacity:1 !important }
+html body #sidebar #sbg-persone a .sico{ stroke:#85B7EB !important }
+html body #sidebar #sbg-attivita a .sico{ stroke:#5DCAA5 !important }
+html body #sidebar #sbg-economico a .sico{ stroke:#FAC775 !important }
+html body #sidebar #sbg-tornei a .sico{ stroke:#F09595 !important }
+html body #sidebar #sbg-gestione a .sico{ stroke:#AFA9EC !important }
+html body #sidebar #sbg-org a .sico{ stroke:#7DD3FC !important }
+
+</style>
+<script id="icone-menu-grest-2026">
+/* Menu del GREST: icone più attinenti alla voce (es. Maglie = maglietta, Mensa = posate, Merenda = mela).
+   Cambia solo il disegno dell'icona, nel menu laterale e in quello del telefono. */
+(function(){
+  var I = {
+    'sondaggi-animatori': '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    'sondaggi': '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    'squadre': '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+    'assenze-animatori': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M14 14l-4 4M10 14l4 4"/>',
+    'presenze': '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',
+    'mensa': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
+    'merenda': '<path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06z"/><path d="M10 2c1 .5 2 2 2 5"/>',
+    'momento-formativo': '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/>',
+    'contabilita': '<path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>',
+    'ricevute': '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+    'classifica': '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>',
+    'campionati': '<circle cx="12" cy="12" r="10"/><path d="m12 7 4.5 3.3-1.7 5.2H9.2l-1.7-5.2z"/><path d="M12 2v5M21.5 9.2l-5 1.1M18 19.8l-3.2-4.3M6 19.8l3.2-4.3M2.5 9.2l5 1.1"/>',
+    'elenchi': '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+    'smarriti': '<path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 10h8"/><path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+    'maglie': '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
+    'gite': '<path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.66-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.66 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0z"/><path d="M15 5.76v15"/><path d="M9 3.24v15"/>',
+    'mare': '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+    'pullman': '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+    'comunicazioni': '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    'organizzazione': '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/>'
+  };
+  function applica(){
+    try{
+      document.querySelectorAll('#sidebar a[data-view]').forEach(function(a){ var p = I[a.getAttribute('data-view')], s = a.querySelector('svg.sico'); if(p && s && !s._ico){ s.innerHTML = p; s._ico = true; } });
+      if(typeof MOBILE_GROUPS !== 'undefined') Object.keys(MOBILE_GROUPS).forEach(function(k){ (MOBILE_GROUPS[k].voci || []).forEach(function(v){ if(I[v.view]) v.svg = I[v.view]; }); });
+    }catch(e){}
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applica); else applica();
+  setTimeout(applica, 3000);
+})();
+
+</script>
+<style id="icone-menu-ist-scu-css">
+/* Menu dell'Istituto e del Servizio Civile: icone a linea colorate per gruppo */
+html body #sidebar :is(#sbg-ist, #sbg-ist-com, #sbg-ist-pers, #sbg-ist-str, #sbg-scu-prog, #sbg-scu, #sbg-scu-conf) a .sico{ opacity:1 !important }
+html body #sidebar #sbg-ist a .sico{ stroke:#85B7EB !important }
+html body #sidebar #sbg-ist-com a .sico{ stroke:#5DCAA5 !important }
+html body #sidebar #sbg-ist-pers a .sico{ stroke:#AFA9EC !important }
+html body #sidebar #sbg-ist-str a .sico{ stroke:#FAC775 !important }
+html body #sidebar #sbg-scu-prog a[data-scprog="ordinario"] .sico{ stroke:#85B7EB !important }
+html body #sidebar #sbg-scu-prog a[data-scprog="digitale"] .sico{ stroke:#AFA9EC !important }
+html body #sidebar #sbg-scu-prog a[data-scprog="agricolo"] .sico{ stroke:#97C459 !important }
+html body #sidebar #sbg-scu a .sico{ stroke:#5DCAA5 !important }
+html body #sidebar #sbg-scu-conf a .sico{ stroke:#B4C2D6 !important }
+html body #sidebar #sbg-scu-prog a[data-scprog]{ display:flex; align-items:center; gap:10px }
+
+</style>
+<script id="icone-menu-ist-scu">
+/* Menu dell'Istituto e del Servizio Civile: icone più attinenti, i tre programmi con icone vere al posto delle emoji. */
+(function(){
+  var S = {
+    '#sidebar [onclick^="icCompitiApri"]': '<path d="M3.5 5.5l1.5 1.5 2.5-2.5"/><path d="M3.5 11.5l1.5 1.5 2.5-2.5"/><path d="M3.5 17.5l1.5 1.5 2.5-2.5"/><path d="M11 6h9"/><path d="M11 12h9"/><path d="M11 18h9"/>',
+    '#sidebar a[data-view="ist-ospiti"]': '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M12 17.5s-3-1.8-3-3.6a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 1.8-3 3.6-3 3.6z"/>',
+    '#sidebar a[data-view="ist-sanita"]': '<path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>',
+    '#sidebar a[data-view="ist-scuola"]': '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    '#sidebar a[data-view="ist-semi"]': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    '#sidebar a[data-view="ist-deleghe"]': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 18c1.5-2 2.5-2 3 0s1.5 2 3 0"/>',
+    '#sidebar a[data-view="ist-educatori"]': '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2"/><path d="M7 16a2 2 0 0 1 4 0"/>',
+    '#sidebar a[data-view="ist-servizi"]': '<path d="M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16"/><path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 15 6 6"/><path d="M19.5 8.5c.7-.7 1.5-1.6 1.5-2.7A2.73 2.73 0 0 0 16 4a2.78 2.78 0 0 0-5 1.8c0 1.2.8 2 1.5 2.8L16 12z"/>',
+    '#sb-ist-mezzi': '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+    '#sidebar a[data-sctab="presenze"]': '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',
+    '#sidebar a[data-sctab="fogli"]': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 18c1.5-2 2.5-2 3 0s1.5 2 3 0"/>',
+    '#sidebar a[data-sctab="selezioni"]': '<circle cx="10" cy="8" r="4"/><path d="M2 21a8 8 0 0 1 10.4-7.6"/><circle cx="18" cy="18" r="3"/><path d="m22 22-1.9-1.9"/>',
+    '#sidebar a[data-sctab="recupero"]': '<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22"/><path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/>'
+  };
+  var PROG = {
+    ordinario: ['ORDINARIO', '<path d="M11 17a4 4 0 0 1-4-4v-1.5"/><path d="m11 17 1.4 1.4a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8L15 7l-3 3-2-2"/><path d="m4 11 3-3 3 3"/><path d="M8 8 5 5"/>'],
+    digitale: ['DIGITALE', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/>'],
+    agricolo: ['AGRICOLO', '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>']
+  };
+  function svg(p){ return '<svg class="sico" viewBox="0 0 24 24">' + p + '</svg>'; }
+  function applica(){
+    try{
+      Object.keys(S).forEach(function(sel){ document.querySelectorAll(sel).forEach(function(a){ var s = a.querySelector('svg.sico'); if(s && !s._ico){ s.innerHTML = S[sel]; s._ico = true; } }); });
+      document.querySelectorAll('#sidebar a[data-scprog]').forEach(function(a){
+        var p = PROG[a.getAttribute('data-scprog')]; if(!p || a._ico) return;
+        // tengo eventuali pallini/contatori, sostituisco solo icona e testo
+        var extra = [].slice.call(a.querySelectorAll('span[class*="badge"], .nav-badge'));
+        a.innerHTML = svg(p[1]) + ' ' + p[0]; extra.forEach(function(e){ a.appendChild(e); }); a._ico = true;
+      });
+    }catch(e){}
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applica); else applica();
+  setTimeout(applica, 3000); setTimeout(applica, 8000);
+})();
+
+</script>
+<style id="fatti-spunta-2026">
+/* ═══ Appuntamenti e avvisi già fatti: grigi con la spunta, niente più riga sopra (dicembre 2026) ═══ */
+html body .ic-pill[data-fatto]{ opacity:1 !important; text-decoration:none !important; background:rgba(148,163,184,.16) !important; border-left-color:#a3afc0 !important; color:var(--text-muted,#64748b) !important }
+html body .ic-pill[data-fatto] b{ color:var(--text-muted,#64748b) !important }
+html body .ic-pill[data-fatto]::before, html body .ic-riga.fatto .ic-txt b::before, html body .pe-avv.fatto .c b::before, html body .avv-i.fatto .avv-t::before, html body .ich-avi.fatto b::before{ content:'✓ '; font-weight:800; color:#64748b }
+html body .ic-riga.fatto .ic-txt b, html body .pe-avv.fatto .c b, html body .avv-i.fatto .avv-t, html body .ich-avi.fatto b{ text-decoration:none !important; opacity:1 !important; color:var(--text-muted,#64748b) !important }
+html body .ic-riga.fatto, html body .pe-avv.fatto, html body .avv-i.fatto, html body .ich-avi.fatto{ opacity:.85 !important }
+
+</style>
 </body>
 </html>
