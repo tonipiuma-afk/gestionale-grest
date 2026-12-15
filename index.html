@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 15/12/2026 13:16</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 15/12/2026 13:16 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -97756,13 +97756,6 @@ html[data-pi-tema="scuro"] #sc-operatori-lista .fx3-bar u{ background:#cbd5e1 }
 </script>
 <style id="icone-menu-grest-2026-css">
 /* Menu del GREST: icone a linea colorate per gruppo (sul blu del menu) */
-html body #sidebar :is(#sbg-persone, #sbg-attivita, #sbg-economico, #sbg-tornei, #sbg-gestione, #sbg-org) a .sico{ opacity:1 !important }
-html body #sidebar #sbg-persone a .sico{ stroke:#85B7EB !important }
-html body #sidebar #sbg-attivita a .sico{ stroke:#5DCAA5 !important }
-html body #sidebar #sbg-economico a .sico{ stroke:#FAC775 !important }
-html body #sidebar #sbg-tornei a .sico{ stroke:#F09595 !important }
-html body #sidebar #sbg-gestione a .sico{ stroke:#AFA9EC !important }
-html body #sidebar #sbg-org a .sico{ stroke:#7DD3FC !important }
 
 </style>
 <script id="icone-menu-grest-2026">
@@ -97804,16 +97797,6 @@ html body #sidebar #sbg-org a .sico{ stroke:#7DD3FC !important }
 </script>
 <style id="icone-menu-ist-scu-css">
 /* Menu dell'Istituto e del Servizio Civile: icone a linea colorate per gruppo */
-html body #sidebar :is(#sbg-ist, #sbg-ist-com, #sbg-ist-pers, #sbg-ist-str, #sbg-scu-prog, #sbg-scu, #sbg-scu-conf) a .sico{ opacity:1 !important }
-html body #sidebar #sbg-ist a .sico{ stroke:#85B7EB !important }
-html body #sidebar #sbg-ist-com a .sico{ stroke:#5DCAA5 !important }
-html body #sidebar #sbg-ist-pers a .sico{ stroke:#AFA9EC !important }
-html body #sidebar #sbg-ist-str a .sico{ stroke:#FAC775 !important }
-html body #sidebar #sbg-scu-prog a[data-scprog="ordinario"] .sico{ stroke:#85B7EB !important }
-html body #sidebar #sbg-scu-prog a[data-scprog="digitale"] .sico{ stroke:#AFA9EC !important }
-html body #sidebar #sbg-scu-prog a[data-scprog="agricolo"] .sico{ stroke:#97C459 !important }
-html body #sidebar #sbg-scu a .sico{ stroke:#5DCAA5 !important }
-html body #sidebar #sbg-scu-conf a .sico{ stroke:#B4C2D6 !important }
 html body #sidebar #sbg-scu-prog a[data-scprog]{ display:flex; align-items:center; gap:10px }
 
 </style>
@@ -97854,6 +97837,27 @@ html body #sidebar #sbg-scu-prog a[data-scprog]{ display:flex; align-items:cente
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applica); else applica();
   setTimeout(applica, 3000); setTimeout(applica, 8000);
+
+  /* telefono: barra in basso e menu "Altro" con le stesse icone */
+  var COM = '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M12 17.5s-3-1.8-3-3.6a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 1.8-3 3.6-3 3.6z"/>';
+  var SAN = '<path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>';
+  var PRES = '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>';
+  var FIRMA = '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 18c1.5-2 2.5-2 3 0s1.5 2 3 0"/>';
+  var MOB = { 'mobnav-ist-ospiti':COM, 'mobnav-ist-sanita':SAN, 'mobnav-sc-presenze':PRES, 'mobnav-sc-fogli':FIRMA };
+  var MG = {
+    'ist-ospiti':COM, 'ist-sanita':SAN,
+    'ist-scuola':S['#sidebar a[data-view="ist-scuola"]'], 'ist-semi':S['#sidebar a[data-view="ist-semi"]'],
+    'ist-servizi':S['#sidebar a[data-view="ist-servizi"]'], 'ist-mezzi':S['#sb-ist-mezzi'], 'ist-deleghe':S['#sidebar a[data-view="ist-deleghe"]'], 'ist-educatori':S['#sidebar a[data-view="ist-educatori"]']
+  };
+  function telefono(){
+    try{
+      Object.keys(MOB).forEach(function(id){ var s = document.querySelector('#' + id + ' .mnav-ico svg'); if(s && !s._ico){ s.innerHTML = MOB[id]; s._ico = true; } });
+      if(typeof MOBILE_GROUPS !== 'undefined') Object.keys(MOBILE_GROUPS).forEach(function(k){ (MOBILE_GROUPS[k].voci || []).forEach(function(v){ if(MG[v.view]) v.svg = MG[v.view]; }); });
+    }catch(e){}
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', telefono); else telefono();
+  setTimeout(telefono, 3000); setTimeout(telefono, 8000);
+  document.addEventListener('click', function(ev){ if(ev.target.closest && ev.target.closest('#mobile-nav')) telefono(); }, true);
 })();
 
 </script>
@@ -97866,5 +97870,37 @@ html body .ic-riga.fatto .ic-txt b, html body .pe-avv.fatto .c b, html body .avv
 html body .ic-riga.fatto, html body .pe-avv.fatto, html body .avv-i.fatto, html body .ich-avi.fatto{ opacity:.85 !important }
 
 </style>
+<style id="colori-area-2026">
+/* Colore per area: GREST arancione, Comunità rosso, SC per programma */
+html body[data-area="grest"],html body[data-area="hub"]{--gv-acc:#ea7c0c;--gv-acc-t:#c2410c}
+html body[data-area="ist"]{--gv-acc:#dc2626;--gv-acc-t:#b91c1c}
+html body[data-area="scu"],html body[data-area="scu"][data-scprog="ordinario"]{--gv-acc:#2563eb;--gv-acc-t:#1d4ed8}
+html body[data-area="scu"][data-scprog="agricolo"]{--gv-acc:#16a34a;--gv-acc-t:#15803d}
+html body[data-area="scu"][data-scprog="digitale"]{--gv-acc:#18181b;--gv-acc-t:#18181b}
+/* nero sul blu del menu non si vede: lì diventa bianco */
+html body[data-area="scu"][data-scprog="digitale"] #sidebar{--gv-acc:#f4f4f5}
+html[data-pi-tema="scuro"] body[data-area="grest"],html[data-pi-tema="scuro"] body[data-area="hub"]{--gv-acc:#fb923c;--gv-acc-t:#fdba74}
+html[data-pi-tema="scuro"] body[data-area="ist"]{--gv-acc:#f87171;--gv-acc-t:#fca5a5}
+html[data-pi-tema="scuro"] body[data-area="scu"],html[data-pi-tema="scuro"] body[data-area="scu"][data-scprog="ordinario"]{--gv-acc:#7aa7e8;--gv-acc-t:#93b8ef}
+html[data-pi-tema="scuro"] body[data-area="scu"][data-scprog="agricolo"]{--gv-acc:#4ade80;--gv-acc-t:#6ee7a0}
+html[data-pi-tema="scuro"] body[data-area="scu"][data-scprog="digitale"]{--gv-acc:#e4e4e7;--gv-acc-t:#f4f4f5}
+html body[data-area="scu"][data-scprog="digitale"] #header{box-shadow:inset 0 -3px 0 #f4f4f5 !important}
+
+</style>
+<script id="colori-area-2026-js">
+(function(){
+  function segna(){ try{ document.body.setAttribute('data-scprog', (typeof scuProgCorrente==='function') ? scuProgCorrente() : 'ordinario'); }catch(e){} }
+  if(typeof scuAggiornaUI==='function' && !scuAggiornaUI._acc){
+    var o=scuAggiornaUI; window.scuAggiornaUI=function(){ segna(); return o.apply(this,arguments); }; window.scuAggiornaUI._acc=1;
+    try{ scuAggiornaUI=window.scuAggiornaUI; }catch(e){}
+  }
+  if(typeof scuProgramma==='function' && !scuProgramma._acc){
+    var p=scuProgramma; window.scuProgramma=function(){ var r=p.apply(this,arguments); segna(); return r; }; window.scuProgramma._acc=1;
+    try{ scuProgramma=window.scuProgramma; }catch(e){}
+  }
+  segna(); document.addEventListener('DOMContentLoaded',segna);
+})();
+
+</script>
 </body>
 </html>
