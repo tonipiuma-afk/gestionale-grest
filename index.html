@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 14/12/2026 22:48</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 14/12/2026 22:48 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -96929,12 +96929,12 @@ html body .modal-overlay .fx-box.fx-bar-ok:not(#fx-z){ padding-bottom:0 !importa
 @media (prefers-reduced-motion:no-preference){
 
   /* 1. finestre che si chiudono: escono come entrano */
-  .modal-overlay.fx-ghost{ display:flex !important; pointer-events:none !important; z-index:100060 !important; animation:fxVeloVia .2s ease forwards !important }
-  .modal-overlay.fx-ghost > .modal-box, .modal-overlay.fx-ghost > .modal{ animation:fxBoxVia .2s cubic-bezier(.4,0,1,1) forwards !important }
+  .fx-ghost{ display:flex !important; pointer-events:none !important; z-index:100060 !important; animation:fxVeloVia .2s ease forwards !important }
+  .fx-ghost > .modal-box, .fx-ghost > .modal, .fx-ghost > .imz-mbox, .fx-ghost > .np-box, .scureg-overlay.fx-ghost > div{ animation:fxBoxVia .2s cubic-bezier(.4,0,1,1) forwards !important }
   @keyframes fxVeloVia{ to{ opacity:0 } }
   @keyframes fxBoxVia{ to{ opacity:0; transform:scale(.95) } }
   @media (max-width:716px){
-    .modal-overlay.fx-ghost > .modal-box, .modal-overlay.fx-ghost > .modal{ animation:fxBoxGiu .22s cubic-bezier(.4,0,1,1) forwards !important }
+    .fx-ghost > .modal-box, .fx-ghost > .modal, .fx-ghost > .imz-mbox, .fx-ghost > .np-box, .scureg-overlay.fx-ghost > div{ animation:fxBoxGiu .22s cubic-bezier(.4,0,1,1) forwards !important }
     @keyframes fxBoxGiu{ to{ transform:translateY(100%) } }
   }
 
@@ -96982,7 +96982,7 @@ html body .modal-overlay .fx-box.fx-bar-ok:not(#fx-z){ padding-bottom:0 !importa
   /* 1. finestre: quando si chiudono ne faccio uscire una copia (senza id e senza clic) */
   function fantasma(m){
     if(poco() || !m || m.classList.contains('fx-ghost')) return;
-    var box = m.querySelector(':scope > .modal-box, :scope > .modal'); if(!box) return;
+    var box = m.querySelector(':scope > .modal-box, :scope > .modal, :scope > .imz-mbox, :scope > .np-box') || (m.classList.contains('scureg-overlay') ? m.firstElementChild : null); if(!box) return;
     var c;
     try{
       c = m.cloneNode(true);
@@ -97012,7 +97012,7 @@ html body .modal-overlay .fx-box.fx-bar-ok:not(#fx-z){ padding-bottom:0 !importa
         var ora = mu.attributeName === 'class' ? t.classList.contains('open') : /display:\s*flex/.test(t.getAttribute('style') || '');
         if(prima && !ora && !aperta(t)) fantasma(t);
       } else {
-        mu.removedNodes.forEach(function(n){ if(n.nodeType === 1 && n.classList.contains('modal-overlay') && !n.classList.contains('fx-ghost') && aperta(n)) fantasma(n); });
+        mu.removedNodes.forEach(function(n){ if(n.nodeType !== 1 || !n.classList || n.classList.contains('fx-ghost')) return; if(n.classList.contains('modal-overlay') ? aperta(n) : (n.classList.contains('imz-modal') || n.classList.contains('np-ov') || n.classList.contains('scureg-overlay'))) fantasma(n); });
       }
     });
   }).observe(document.body, { subtree:true, childList:true, attributes:true, attributeOldValue:true, attributeFilter:['class','style'] });
@@ -97340,6 +97340,168 @@ html.natale #ap-ov.ap-s .ap-sole:not(:has(img)){ background:none !important; box
     setInterval(function(){ if(!document.hidden){ giro(); befana(); totem(); } }, 1500);
     document.addEventListener('visibilitychange', function(){ html.classList.toggle('nat-pausa', document.hidden); });
     addEventListener('resize', function(){ clearTimeout(avvia._r); avvia._r = setTimeout(giro, 200); });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
+})();
+
+</script>
+<style id="finestre-istituto-2026">
+/* ═══ Finestre dell'Istituto, «Nuova persona» e finestre tecniche del Servizio Civile: stesso stile del GREST ═══ */
+.imz-modal, .np-ov, .scureg-overlay{ --fx-card:var(--card,#fff); --fx-card2:#f4f6fa; --fx-txt:var(--text,#0f172a); --fx-sub:var(--text-muted,#64748b); --fx-line:var(--border,#e6eaf1); --fx-acc:#1f4580; --fx-err:#dc2626 }
+html[data-pi-tema="scuro"] :is(.imz-modal, .np-ov, .scureg-overlay){ --fx-card:#141b2b; --fx-card2:#1b2436; --fx-txt:#e8edf6; --fx-sub:#97a3b8; --fx-line:#232d42; --fx-acc:#6f9bff; --fx-err:#f87171 }
+
+/* riquadro */
+html body .imz-modal:not(#fx-z) .imz-mbox, html body .np-ov:not(#fx-z) .np-box, html body .scureg-overlay:not(#fx-z) > div{ border-radius:24px !important; box-shadow:0 24px 70px rgba(0,0,0,.28) !important; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,system-ui,sans-serif !important; animation:fxIn .2s cubic-bezier(.2,.9,.3,1.2) }
+html body .scureg-overlay:not(#fx-z) > div{ padding:22px 22px 0 !important; background:var(--fx-card) !important }
+html body .np-ov{ align-items:center !important }
+html body .np-ov:not(#fx-z) .np-box{ max-height:90vh; display:flex; flex-direction:column; overflow:hidden }
+html body .np-ov:not(#fx-z) .np-c{ overflow-y:auto }
+
+/* titolo e X */
+html body .imz-modal:not(#fx-z) .imz-mh, html body .np-ov:not(#fx-z) .np-h{ border-bottom:0 !important; padding:20px 22px 10px !important; font-size:19px !important; font-weight:750 !important; letter-spacing:-.01em; color:var(--fx-txt) }
+html body .np-ov:not(#fx-z) .np-h b{ font-size:19px !important; font-weight:750 !important }
+html body .imz-modal:not(#fx-z) .imz-x, html body .np-ov:not(#fx-z) .np-x{ width:34px !important; height:34px !important; border-radius:50% !important; background:var(--fx-card2) !important; color:var(--fx-sub) !important; font-size:16px !important; font-weight:600 !important; border:0 !important; flex:0 0 auto; display:flex; align-items:center; justify-content:center }
+html body .scureg-overlay:not(#fx-z) .fx-tit{ font-size:19px !important; font-weight:750 !important; letter-spacing:-.01em; margin:0 0 14px !important; color:var(--fx-txt) !important }
+
+/* corpo e campi */
+html body .imz-modal:not(#fx-z) .imz-mb, html body .np-ov:not(#fx-z) .np-c{ padding:6px 22px 18px !important }
+html body .imz-modal:not(#fx-z) .imz-mb label, html body .np-ov:not(#fx-z) .np-f label{ font-size:13px !important; font-weight:650 !important; color:var(--fx-sub) !important; text-transform:none !important; letter-spacing:0 !important }
+html body .imz-modal:not(#fx-z) .imz-sez{ font-size:14px !important; font-weight:750 !important; color:var(--fx-acc) !important; text-transform:none !important; letter-spacing:0 !important; border-bottom:1px solid var(--fx-line) !important; padding-bottom:6px !important; margin-top:16px !important }
+html body .imz-modal:not(#fx-z) .imz-mb :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), select, textarea),
+html body .np-ov:not(#fx-z) .np-f :is(input:not([type=checkbox]):not([type=radio]), select){ border-radius:12px !important; min-height:44px; border:1.5px solid transparent !important; background:var(--fx-card2) !important; color:var(--fx-txt) !important; font-size:15px !important; box-shadow:none !important; box-sizing:border-box }
+html body .imz-modal:not(#fx-z) .imz-mb textarea{ min-height:80px }
+html body .imz-modal:not(#fx-z) .imz-mb :is(input, select, textarea):focus, html body .np-ov:not(#fx-z) .np-f :is(input, select):focus{ border-color:var(--fx-acc) !important; outline:0 !important }
+
+/* pulsanti in fondo, sempre visibili */
+html body .imz-modal:not(#fx-z) .imz-mf, html body .np-ov:not(#fx-z) .np-a{ padding:12px 22px calc(16px + env(safe-area-inset-bottom,0px)) !important; border-top:1px solid var(--fx-line) !important; gap:10px !important; flex-wrap:nowrap !important; background:var(--fx-card) }
+html body .scureg-overlay:not(#fx-z) .fx-bar{ position:sticky; bottom:0; z-index:2; display:flex !important; gap:10px !important; justify-content:stretch !important; margin:18px -22px 0 !important; padding:12px 22px 16px !important; background:var(--fx-card) !important; border-top:1px solid var(--fx-line) !important }
+html body :is(.imz-modal .imz-mf, .np-ov .np-a, .scureg-overlay .fx-bar):not(#fx-z) > :is(button, a){ flex:1 1 0 !important; min-height:48px !important; border:0 !important; border-radius:14px !important; padding:12px 14px !important; font-size:15.5px !important; font-weight:650 !important; text-transform:none !important; letter-spacing:0 !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:8px; box-shadow:none !important; max-width:none !important; margin:0 !important; cursor:pointer }
+html body :is(.imz-modal .imz-mf, .np-ov .np-a, .scureg-overlay .fx-bar):not(#fx-z) > .fx-si{ background:var(--fx-acc) !important; color:#fff !important; order:3 }
+html body :is(.imz-modal .imz-mf, .np-ov .np-a, .scureg-overlay .fx-bar):not(#fx-z) > .fx-no{ background:var(--fx-card2) !important; color:var(--fx-txt) !important; order:2 }
+html body :is(.imz-modal .imz-mf, .np-ov .np-a, .scureg-overlay .fx-bar):not(#fx-z) > .fx-del{ flex:0 0 auto !important; background:color-mix(in srgb,var(--fx-err) 12%,transparent) !important; color:var(--fx-err) !important; order:1 }
+html body :is(.imz-modal .imz-mf, .np-ov .np-a, .scureg-overlay .fx-bar):not(#fx-z) > .fx-alt{ background:var(--fx-card2) !important; color:var(--fx-acc) !important; order:1 }
+html[data-pi-tema="scuro"] body :is(.imz-modal .imz-mf, .np-ov .np-a, .scureg-overlay .fx-bar):not(#fx-z) > .fx-si{ color:#0a0f1a !important }
+
+/* telefono: dal basso, come le altre */
+@media (max-width:716px){
+  html body .imz-modal:not(#fx-z) .imz-mbox, html body .np-ov:not(#fx-z) .np-box, html body .scureg-overlay:not(#fx-z) > div{ border-radius:24px 24px 0 0 !important; width:100% !important; max-width:none !important; max-height:92vh !important; animation:fxSu .22s cubic-bezier(.2,.8,.2,1) }
+  html body .imz-modal, html body .np-ov, html body .scureg-overlay{ align-items:flex-end !important; padding:0 !important }
+  html body .np-ov:not(#fx-z) .np-box{ min-height:0 !important }
+  html body .imz-modal:not(#fx-z) .imz-mf > :is(button, a), html body .np-ov:not(#fx-z) .np-a > :is(button, a){ padding:12px 8px !important }
+}
+
+</style>
+<script id="finestre-istituto-2026-js">
+/* Finestre dell'Istituto, «Nuova persona» e finestre tecniche del Servizio Civile: do ai pulsanti in fondo le classi
+   del nuovo stile (Salva blu, Annulla grigio, Elimina rosso). Non cambia cosa fanno. */
+(function(){
+  var SI = /^(salva|conferma|aggiungi|crea|invia|ok|applica|registra|genera|importa|carica|procedi|attiva|segna|rinnova)/i;
+  var NO = /^(annulla|chiudi|indietro|no)\b/i;
+  var DEL = /^(elimina|cancella|rimuovi|archivia)/i;
+  function t(el){ return String(el.textContent || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim(); }
+  function classi(bar){
+    var bs = [].filter.call(bar.children, function(b){ return b.tagName === 'BUTTON' || b.tagName === 'A'; });
+    bs.forEach(function(b){ var x = t(b); b.classList.add(DEL.test(x) ? 'fx-del' : NO.test(x) ? 'fx-no' : SI.test(x) || b.classList.contains('pri') || b === bs[bs.length - 1] ? 'fx-si' : 'fx-alt'); });
+  }
+  function sistema(ov){
+    if(!ov || ov._fx2) return; ov._fx2 = true;
+    try{
+      if(ov.classList.contains('imz-modal')){ var f = ov.querySelector('.imz-mf'); if(f) classi(f); return; }
+      if(ov.classList.contains('np-ov')){ var a = ov.querySelector('.np-a'); if(a) classi(a); return; }
+      if(ov.classList.contains('scureg-overlay')){
+        var box = ov.firstElementChild; if(!box) return;
+        var tit = box.firstElementChild; if(tit && tit.tagName === 'DIV' && !tit.querySelector('button,input') && t(tit).length < 80) tit.classList.add('fx-tit');
+        // ultimo gruppo fatto solo di pulsanti, in fondo alla finestra
+        var ult = box.lastElementChild;
+        if(ult && ult.querySelector('button') && [].every.call(ult.children, function(c){ return c.tagName === 'BUTTON'; })){ ult.classList.add('fx-bar'); ult.removeAttribute('style'); classi(ult); [].forEach.call(ult.children, function(b){ b.style.removeProperty('background'); b.style.removeProperty('color'); }); }
+        else box.style.paddingBottom = '22px';
+      }
+    }catch(e){}
+  }
+  new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(function(n){ if(n.nodeType === 1 && n.classList && (n.classList.contains('imz-modal') || n.classList.contains('np-ov') || n.classList.contains('scureg-overlay'))) sistema(n); }); }); }).observe(document.body, { childList:true });
+  // anche il contenuto ridisegnato dentro la finestra dell'Istituto (stessa finestra, piede nuovo)
+  new MutationObserver(function(ms){ ms.forEach(function(m){ var ov = m.target.closest && m.target.closest('.imz-modal'); if(ov){ var f = ov.querySelector('.imz-mf'); if(f && f.querySelector('button:not(.fx-si):not(.fx-no):not(.fx-del):not(.fx-alt)')) classi(f); } }); }).observe(document.body, { childList:true, subtree:true });
+})();
+
+</script>
+<style id="orari-ordinati-2026">
+/* ═══ Servizio Civile › Orari: parte in alto più ordinata (dicembre 2026) ═══
+   Le cose "già a posto" (controllo turni ok, richieste già viste, cambi approvati) diventano pillole grigie piccole
+   sulla stessa riga; si colorano e si allargano solo quando c'è qualcosa da fare. */
+#sc-tab-orari > .card > #tck-bar.ok, #sc-tab-orari > .card > #tck-bar.vuoto,
+#sc-tab-orari > .card > #srq-strip.srq-vuota, #sc-tab-orari > .card > #srq-strip.srq-viste:not(.aperta),
+#sc-tab-orari > .card > #sc-scambi-ok:not([open]){ flex:0 0 auto !important; margin:0 0 12px !important; min-height:0 !important }
+/* controllo turni a posto: pillola */
+#sc-tab-orari #tck-bar:is(.ok,.vuoto){ border:0 !important; background:var(--bg,#f1f5f9) !important; border-radius:999px !important; box-shadow:none !important; padding:0 !important }
+#sc-tab-orari #tck-bar:is(.ok,.vuoto) .tck-h{ min-height:0 !important; padding:0 !important; gap:0 !important; border:0 !important; background:none !important }
+#sc-tab-orari #tck-bar:is(.ok,.vuoto) .tck-main{ padding:6px 6px 6px 8px !important; gap:7px !important; min-height:0 !important; background:none !important }
+#sc-tab-orari #tck-bar:is(.ok,.vuoto) .tck-ico{ width:20px !important; height:20px !important; font-size:11px !important; flex:0 0 auto }
+#sc-tab-orari #tck-bar:is(.ok,.vuoto) .tck-t{ display:flex !important; flex-direction:row !important; align-items:baseline !important; gap:6px !important }
+#sc-tab-orari #tck-bar:is(.ok,.vuoto) .tck-t b{ font-size:13px !important; font-weight:650 !important }
+#sc-tab-orari #tck-bar:is(.ok,.vuoto) .tck-t small{ font-size:12px !important; white-space:nowrap }
+#sc-tab-orari #tck-bar:is(.ok,.vuoto) .tck-fr{ font-size:12px !important; margin-left:6px }
+#sc-tab-orari #tck-bar:is(.ok,.vuoto) .tck-reg{ border:0 !important; border-left:1px solid var(--border,#e2e8f0) !important; background:none !important; padding:6px 12px 6px 10px !important; font-size:12.5px !important; min-height:0 !important; border-radius:0 999px 999px 0 !important; color:var(--text-muted,#64748b) !important }
+#sc-tab-orari #tck-bar.ok .tck-t b{ color:#15803d !important }
+/* richieste: nessuna o tutte viste → pillola grigia; toccandola si apre l'elenco */
+#sc-tab-orari #srq-strip:is(.srq-vuota,.srq-viste:not(.aperta)){ border:0 !important; background:var(--bg,#f1f5f9) !important; border-radius:999px !important; padding:6px 14px !important; display:flex !important; align-items:center !important }
+#sc-tab-orari #srq-strip:is(.srq-vuota,.srq-viste:not(.aperta)) .srq-sh{ margin:0 !important; gap:8px !important; font-size:13px !important }
+#sc-tab-orari #srq-strip:is(.srq-vuota,.srq-viste:not(.aperta)) .srq-sh b{ color:var(--text,#0f172a) !important; font-weight:650 !important; font-size:13px !important }
+#sc-tab-orari #srq-strip:is(.srq-vuota,.srq-viste:not(.aperta)) .srq-sh span{ font-size:12px !important; color:var(--text-muted,#64748b) !important }
+#sc-tab-orari #srq-strip.srq-viste:not(.aperta) .srq-sl{ display:none !important }
+#sc-tab-orari #srq-strip.srq-viste .srq-sh{ cursor:pointer }
+#sc-tab-orari #srq-strip.srq-viste .srq-sh::after{ content:'▾'; font-size:11px; color:var(--text-muted,#64748b); margin-left:2px }
+#sc-tab-orari #srq-strip.srq-viste.aperta .srq-sh::after{ content:'▴' }
+/* cambi turno approvati → pillola grigia, si apre al tocco; se sono zero non compare */
+#sc-tab-orari #sc-scambi-ok:not([open]){ border:0 !important; background:var(--bg,#f1f5f9) !important; border-radius:999px !important; padding:6px 14px !important }
+#sc-tab-orari #sc-scambi-ok summary{ font-size:13px !important; font-weight:650 !important; color:var(--text,#0f172a) !important }
+#sc-tab-orari #sc-scambi-ok summary::after{ content:' ▾'; font-size:11px; color:var(--text-muted,#64748b) }
+#sc-tab-orari #sc-scambi-ok[open] summary::after{ content:' ▴' }
+#sc-tab-orari #sc-scambi-ok[open]{ flex:1 1 100% !important; margin:0 0 12px !important }
+#sc-tab-orari #sc-scambi-ok.zero{ display:none !important }
+/* "Settimana in corso": più corta, la spiegazione resta nel suggerimento */
+#sc-tab-orari .orx-chip.fx-corta{ font-size:12px !important; padding:4px 10px !important }
+
+</style>
+<script id="orari-ordinati-2026-js">
+/* Servizio Civile › Orari: riordino della parte in alto (solo grafica, non cambia cosa fanno i pulsanti). */
+(function(){
+  var lav = false;
+  function sistema(){
+    if(lav) return; lav = true;
+    try{
+      var tab = document.getElementById('sc-tab-orari'); if(!tab) return;
+      var body = document.getElementById('sc-orari-body');
+      // cambi approvati: accanto alle altre pillole, prima della griglia
+      var sc = document.getElementById('sc-scambi-ok');
+      if(sc && body && body.parentNode && sc.parentNode !== body.parentNode) body.parentNode.insertBefore(sc, body);
+      if(sc){
+        var s = sc.querySelector('summary'), m = s && /(\d+)\s*$/.exec(s.textContent || '');
+        var n = m ? +m[1] : 0;
+        sc.classList.toggle('zero', !n);
+        if(s && !s._fx){ s._fx = true; s.textContent = '⇄ ' + (n === 1 ? '1 cambio turno approvato' : n + ' cambi turno approvati'); }
+      }
+      // richieste: se sono tutte già viste diventano una pillola che si apre al tocco
+      var rq = document.getElementById('srq-strip');
+      if(rq && !rq.classList.contains('srq-vuota')){
+        var nuove = rq.querySelectorAll('.srq-si:not(.vista)').length;
+        rq.classList.toggle('srq-viste', !nuove);
+        var sh = rq.querySelector('.srq-sh');
+        if(sh && !sh._fx){ sh._fx = true; sh.addEventListener('click', function(){ if(rq.classList.contains('srq-viste')) rq.classList.toggle('aperta'); }); }
+      }
+      if(rq){ var b = rq.querySelector('.srq-sh b'); if(b && !b._fx){ b._fx = true; b.textContent = '🙋 Richieste dei volontari'; } }
+      // "Settimana in corso · le modifiche chiedono conferma" → "🔒 Settimana in corso"
+      tab.querySelectorAll('.orx-chip:not(.fx-corta)').forEach(function(c){
+        var t = (c.textContent || '').trim(), p = t.split(' · ');
+        if(p.length > 1){ c.title = t; c.textContent = (/corso|passata/i.test(p[0]) ? '🔒 ' : '') + p[0]; }
+        c.classList.add('fx-corta');
+      });
+    }catch(e){}
+    finally{ lav = false; }
+  }
+  function avvia(){
+    var tab = document.getElementById('sc-tab-orari'); if(!tab){ setTimeout(avvia, 2000); return; }
+    new MutationObserver(function(){ if(!lav) sistema(); }).observe(tab, { childList:true, subtree:true });
+    sistema();
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
 })();
