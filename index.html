@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 15/12/2026 13:37</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 15/12/2026 13:37 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -80802,7 +80802,8 @@ function _hoDaFareNuove(){
     if(areaAccesso('scu') && typeof scGetOperatori === 'function'){
       var nm = (typeof orpModifiche === 'function') ? orpModifiche().length : 0;
       if(nm && !window._scuForzaAltro) out.push({ a:'scu', l:'rosso', t: nm === 1 ? '1 modifica agli orari non salvata' : nm + ' modifiche agli orari non salvate', s:'Su questo dispositivo: salvale perché le vedano tutti', c:_hoVaiScu('orari') });
-      if(typeof tckControlla === 'function'){
+      /* le regole dei turni si controllano solo dopo averle lette dal NAS: prima valgono quelle di partenza e segnalano buchi che non ci sono */
+      if(typeof tckControlla === 'function' && window._TCK && _TCK.letto){
         var ds0 = scDataLocale(oggi), sett = _tckSettimanaDi(ds0).filter(function(g){ return g >= ds0; });
         var lun = new Date(oggi); lun.setDate(lun.getDate() + ((8 - lun.getDay()) % 7 || 7));
         var prox = _tckSettimanaDi(scDataLocale(lun));
@@ -89637,7 +89638,18 @@ body.hd-num-spenti .hd-num{ display:none !important }
   /* chiave stabile: i numeri nel testo non contano («3 pagamenti» e «2 pagamenti» sono la stessa notifica) */
   function chiave(v){ return (v.a || '') + (v.p && v.p !== 'ordinario' ? ':' + v.p : '') + '|' + String(v.t || '').replace(/^(Ordinario|Digitale|Agricolo) · /, '').replace(/\d+([.,]\d+)?/g, '#'); }
   function numero(v){ var m = /\d+/.exec(String(v.t || '')); return m ? +m[0] : 1; }
-  function voci(){ try{ return (typeof _hoDaFare === 'function') ? (_hoDaFare() || []) : []; }catch(e){ return []; } }
+  /* una notifica conta (numerino e campanella) solo se resta lì almeno 8 secondi: quelle che compaiono e spariscono
+     mentre i dati arrivano o mentre si salva non accendono niente */
+  var _VISTA_DA = {}, _VRIP = 0;
+  function voci(){
+    var L = []; try{ L = (typeof _hoDaFare === 'function') ? (_hoDaFare() || []) : []; }catch(e){ L = []; }
+    var ora = Date.now(), qui = {}, attesa = false;
+    L.forEach(function(v){ var k = chiave(v); qui[k] = 1; if(!_VISTA_DA[k]) _VISTA_DA[k] = ora; });
+    Object.keys(_VISTA_DA).forEach(function(k){ if(!qui[k]) delete _VISTA_DA[k]; });
+    var ok = L.filter(function(v){ var f = ora - _VISTA_DA[chiave(v)] >= 8000; if(!f) attesa = true; return f; });
+    if(attesa && !_VRIP){ _VRIP = setTimeout(function(){ _VRIP = 0; try{ DF.voci = voci(); aggiorna(); }catch(e){} }, 8500); }
+    return ok;
+  }
   async function carica(forza){
     if(!staff() || DF.inCarica) return;
     if(!forza && Date.now() - DF.letto < 5 * 60000) { DF.voci = voci(); aggiorna(); return; }
@@ -89734,9 +89746,9 @@ body.hd-num-spenti .hd-num{ display:none !important }
       /* il numerino non sparisce appena entri: resta finché sei rimasto sulla pagina almeno 10 secondi
          (il tempo di vedere la striscia «Da vedere qui»), oppure finché non apri la voce o chiudi la striscia */
       var kEnt = cur + '|' + progOra; if(_NUM_ENT.k !== kEnt){ _NUM_ENT.k = kEnt; _NUM_ENT.t = Date.now(); }
-      if(cur && Date.now() - _NUM_ENT.t >= 10000){ var vv = visti(), qui = DF.voci.filter(function(v){ return destinazione(v) === cur && nuova(v, vv) && (cur.indexOf('sc:') !== 0 || delProg(v)); }); if(qui.length){ segna(qui); campanella(); } } }catch(e){}
+      if(false && cur && Date.now() - _NUM_ENT.t >= 10000){ var vv = visti(), qui = DF.voci.filter(function(v){ return destinazione(v) === cur && nuova(v, vv) && (cur.indexOf('sc:') !== 0 || delProg(v)); }); if(qui.length){ segna(qui); campanella(); } } }catch(e){}
     var Vn = visti();
-    if(!spenti) DF.voci.forEach(function(v){ var d = destinazione(v); if(!d || !nuova(v, Vn)) return;
+    if(!spenti) DF.voci.forEach(function(v){ var d = destinazione(v); if(!d) return;
       if(v.p){ var kp = 'scp:' + v.p, xp = cnt[kp] = cnt[kp] || { n:0, l:'blu', t:[] }; xp.n++; xp.t.push(v.t); if((ord[v.l] || 0) > (ord[xp.l] || 0)) xp.l = v.l; if(d.indexOf('sc:') === 0 && !delProg(v)) return; }
       var x = cnt[d] = cnt[d] || { n:0, l:'blu', t:[] }; x.n++; x.t.push(v.t); if((ord[v.l] || 0) > (ord[x.l] || 0)) x.l = v.l; });
     var metti = function(el, key){
