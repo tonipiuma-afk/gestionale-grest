@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 16/12/2026 12:27</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 16/12/2026 12:27 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -91415,7 +91415,7 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
   /* dati di un volontario per il mese: stato, ore del mese, avanzamento, stima */
   function info(op, ym){ var id = op.id, P = piani(), saved = P[id+'|'+ym], R = righe(id), fatte = somma(R), da = somma(magazzino(id, R)), tot = fatte + da, mod = modOp(id), pb = problemi(id);
     var prev = saved ? null : (pianifica(id, ym, righe(id, ym), mod) || []), oreMese = saved ? somma(saved) : somma(prev || []);
-    var ipo = (!saved && ym === oggiDs().slice(0,7) && tot > 0.01) ? (pianifica(id, ym, righe(id, ym), mod, true) || []) : null;
+    var ipo = (!saved && ym === oggiDs().slice(0,7) && da > 0.01) ? (pianifica(id, ym, righe(id, ym), mod, true) || []) : null;
     var an = tot > 0.01 ? andamento(id, mod) : null;
     var st = pb[ym] ? 'wa' : (saved ? 'ok' : (prev && prev.length ? 'da' : 'no'));
     var corte = settimaneCorte(id, ym);
@@ -91523,20 +91523,42 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
     h += avvisoIncompleti(ym) + chiusureHtml(ym, X) + resocontoHtml();
     if(ym >= scDataLocale(new Date()).slice(0,7)) h += '<div class="rc-sub" style="margin:-4px 0 12px;color:#1d4ed8">ℹ️ '+cap1(nm)+' è in corso o futuro: si recuperano solo i giorni già passati. Salva o ricalcola a fine mese.</div>';
     // numeri del mese
-    h += '<div class="rc-kpi"><div class="rc-k"><b>'+nCon+'</b><span>Volontari con ore in credito</span></div><div class="rc-k"><b style="color:#16a34a">'+nOk+'</b><span>'+cap1(nm)+' salvato</span></div><div class="rc-k"><b style="color:#b45309">'+nDa+'</b><span>'+cap1(nm)+' da salvare</span></div><div class="rc-k"><b style="color:'+(nWa ? '#dc2626' : 'inherit')+'">'+nWa+'</b><span>Da ricalcolare</span></div></div>';
-
     var nCorte = X.filter(function(x){ return x.corte.length; }).length;
-    if(nCorte) h += '<div class="rc-warn" style="margin:0 0 12px;color:#b45309;background:#fffbeb;border-color:#fde68a">📅 <b>'+nCorte+(nCorte === 1 ? ' volontario ha' : ' volontari hanno')+'</b> settimane di '+nm+' con meno di '+minGg()+' giorni di servizio nel foglio firme (icona 📅 nella tabella).</div>';
-    // tabella
-    h += '<div class="rc-card" style="padding:6px 12px 14px"><div class="rc-row rc-head"><div>Volontario</div><div>Avanzamento</div><div>'+cap1(nm)+'</div><div>Ore del mese</div><div>Azzeramento credito</div><div></div></div>';
-    if(!X.length) h += '<div class="rc-sub" style="padding:14px 8px">Nessun volontario in questo programma.</div>';
-    X.forEach(function(x){ var pc = x.tot > 0.01 ? Math.round(x.fatte / x.tot * 100) : 0, sel = _sel === x.id;
-      h += '<div class="rc-row'+(sel ? ' sel' : '')+'" onclick="rcSel(\''+x.id+'\')"><div class="nm"><b>'+escapeHtml(x.nome)+'</b>'+(Object.keys(x.pb).length && x.st !== 'wa' ? ' <span title="Altri mesi da ricalcolare">⚠️</span>' : '')+(x.corte.length ? ' <span title="Settimane sotto i '+minGg()+' giorni: '+x.corte.map(fmtSett).join(', ')+'">📅</span>' : '')+'</div>'
-        + '<div class="av" style="display:flex;align-items:center;gap:8px">'+(x.tot > 0.01 ? '<span class="rc-bar"><i style="width:'+pc+'%'+(x.da < 0.01 ? ';background:#16a34a' : '')+'"></i></span><span style="white-space:nowrap">'+fh(x.fatte)+' / '+fh(x.tot)+'h</span>' : '<span class="text-muted">—</span>')+'</div>'
-        + '<div>'+chip(x, ym)+'</div><div><span class="lbl">Ore del mese</span>'+(x.oreMese > 0.01 ? '+'+fh(x.oreMese)+'h' : '<span class="text-muted">—</span>')+(x.ipo && x.oreIpo > x.oreMese + 0.01 ? '<div style="font-size:11px;color:#7c3aed;font-weight:600">a fine mese: +'+fh(x.oreIpo)+'h</div>' : '')+'</div><div><span class="lbl">Azzeramento credito</span>'+fineHtml(x)+'</div><div class="x" style="color:var(--teal,#2563eb)">'+(sel ? '▾' : '▸')+'</div></div>';
-      if(sel) h += detHtml(x, ym); });
-    h += '<div class="rc-fl" style="justify-content:flex-end;margin-top:14px"><button type="button" class="rc-btn o" onclick="rcFoglioTutti(false)">🖨️ Stampa tutti</button><button type="button" class="rc-btn o" onclick="rcFoglioTutti(true)">⬇️ Scarica i fogli firma di tutti</button><button type="button" class="rc-btn"'+(nDa ? '' : ' disabled')+' onclick="rcApplicaTutti()">✅ Salva '+nm+' per tutti'+(nDa ? ' ('+nDa+')' : '')+'</button></div></div>';
-    el.innerHTML = h; };
+    h += '<div class="rc-kpi" style="grid-template-columns:repeat('+(nWa ? 4 : 3)+',minmax(0,1fr))"><div class="rc-k"><b>'+nCon+'</b><span>Con ore in credito</span></div><div class="rc-k"><b style="color:#b45309">'+nDa+'</b><span>'+cap1(nm)+' da salvare</span></div><div class="rc-k"><b style="color:#16a34a">'+nOk+'</b><span>'+cap1(nm)+' salvato</span></div>'+(nWa ? '<div class="rc-k"><b style="color:#dc2626">'+nWa+'</b><span>Da ricalcolare</span></div>' : '')+'</div>';
+    // schede
+    var CON = X.filter(function(x){ return x.tot > 0.01; }), SENZA = X.filter(function(x){ return x.tot < 0.01; });
+    if(!X.length) h += '<div class="rc-card rc-sub">Nessun volontario in questo programma.</div>';
+    h += '<div class="rc-grid">';
+    var RG = 29, CIRC = 2 * Math.PI * RG;
+    CON.forEach(function(x){ var sel = _sel === x.id, fatto = x.da < 0.01;
+      var pB = Math.min(1, x.fatte / x.tot), mese = x.ipo ? x.oreIpo : (x.saved ? 0 : x.oreMese), pV = Math.min(1 - pB, mese / x.tot);
+      var ini = ((x.op.nome || '').charAt(0) + (x.op.cognome || '').charAt(0)).toUpperCase();
+      var foto = x.op.foto ? '<img src="'+x.op.foto+'" alt="">' : '<span>'+escapeHtml(ini)+'</span>';
+      var anello = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="'+RG+'" fill="none" stroke="#e2e8f0" stroke-width="5"/>'
+        + (fatto ? '<circle cx="32" cy="32" r="'+RG+'" fill="none" stroke="#16a34a" stroke-width="5"/>'
+          : (pB > 0.001 ? '<circle cx="32" cy="32" r="'+RG+'" fill="none" stroke="#2563eb" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+(pB*CIRC).toFixed(1)+' '+CIRC.toFixed(1)+'" transform="rotate(-90 32 32)"/>' : '')
+          + (pV > 0.001 ? '<circle cx="32" cy="32" r="'+RG+'" fill="none" stroke="#a855f7" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+(pV*CIRC).toFixed(1)+' '+CIRC.toFixed(1)+'" transform="rotate('+(-90 + pB*360).toFixed(1)+' 32 32)"/>' : '')) + '</svg>';
+      var icone = (Object.keys(x.pb).length ? ' <span title="Mesi da ricalcolare">⚠️</span>' : '') + (x.corte.length ? ' <span title="Settimane sotto i '+minGg()+' giorni: '+x.corte.map(fmtSett).join(', ')+'">📅</span>' : '');
+      var meseTxt = x.saved ? cap1(nm)+' <b>+'+fh(x.oreMese)+'h</b> salvate' : (x.oreMese > 0.01 ? cap1(nm)+' <b>+'+fh(x.oreMese)+'h</b>' : cap1(nm)+' —');
+      h += '<div class="rc-cc'+(sel ? ' sel' : '')+'" data-op="'+x.id+'" onclick="rcSel(\''+x.id+'\')">'
+        + '<div class="rc-cc-top"><div class="rc-ring">'+anello+'<div class="rc-ph">'+foto+'</div></div>'
+        + '<div style="min-width:0"><div class="rc-cc-n">'+escapeHtml(x.nome)+icone+'</div>'
+        + '<div class="rc-cc-s">'+(fatto ? '<b style="color:#16a34a">✓ tutto recuperato</b>' : 'restano <b>'+fh(x.da)+'h</b> su '+fh(x.tot)+'h')+'</div>'
+        + '<div class="rc-cc-s">'+(fatto ? '' : (x.and && x.and.zero ? 'si azzera a <b style="color:#16a34a">'+nomeMeseAnno(x.and.zero).toLowerCase()+'</b>' : (x.and ? '<b style="color:#dc2626">non entro fine servizio</b>' : '')))+'</div></div></div>'
+        + '<div class="rc-cc-m"><span>'+meseTxt+'</span>'+(x.ipo && x.oreIpo > x.oreMese + 0.01 ? '<span style="color:#9333ea;font-weight:600">fine mese +'+fh(x.oreIpo)+'h</span>' : '')+'</div>'
+        + '<div class="rc-cc-f">'+chip(x, ym)+'<span class="rc-cc-x">'+(sel ? 'Chiudi ▴' : 'Dettaglio ▾')+'</span></div></div>';
+      if(sel) h += '<div class="rc-cc-det">'+detHtml(x, ym)+'</div>'; });
+    h += '</div>';
+    if(SENZA.length) h += '<div class="rc-sub" style="margin:4px 2px 0">Senza ore in credito: '+SENZA.map(function(x){ return '<a href="#" onclick="event.preventDefault();rcSel(\''+x.id+'\')" style="color:inherit">'+escapeHtml(x.nome)+'</a>'; }).join(', ')+'</div>'
+      + SENZA.filter(function(x){ return _sel === x.id; }).map(function(x){ return '<div style="margin-top:8px">'+detHtml(x, ym)+'</div>'; }).join('');
+    h += '<div class="rc-fl" style="justify-content:flex-end;margin-top:14px"><button type="button" class="rc-btn o" onclick="rcFoglioTutti(false)">🖨️ Stampa tutti</button><button type="button" class="rc-btn o" onclick="rcFoglioTutti(true)">⬇️ Scarica i fogli firma di tutti</button><button type="button" class="rc-btn"'+(nDa ? '' : ' disabled')+' onclick="rcApplicaTutti()">✅ Salva '+nm+' per tutti'+(nDa ? ' ('+nDa+')' : '')+'</button></div>';
+    el.innerHTML = h;
+    // il dettaglio si apre sotto la riga di schede in cui sta il volontario scelto
+    try{ var det = el.querySelector('.rc-cc-det'), sc0 = el.querySelector('.rc-cc.sel');
+      if(det && sc0){ det.style.display = 'none'; var last = sc0, n = sc0.nextElementSibling;
+        while(n){ if(n.classList.contains('rc-cc') && n.offsetTop === sc0.offsetTop) last = n; else if(n.classList.contains('rc-cc')) break; n = n.nextElementSibling; }
+        if(last !== sc0) last.parentNode.insertBefore(det, last.nextSibling); det.style.display = ''; } }catch(e){}
+  };
   /* ══ A · giorni in cui non verranno ══ */
   var RC_CSS2 = '#sc-tab-recupero .rc-chb{float:right;border:0;background:none;padding:0 1px;font-size:10px;line-height:1;cursor:pointer;opacity:.18;filter:grayscale(1)}'
     + '#sc-tab-recupero .rc-d:hover .rc-chb{opacity:.6}#sc-tab-recupero .rc-chb.on{opacity:1 !important;filter:none}'
@@ -91557,6 +91579,17 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
     + '#sc-tab-recupero .rc-res th{font-size:11px;color:var(--text-muted,#64748b);font-weight:600}#sc-tab-recupero .rc-res th:first-child,#sc-tab-recupero .rc-res td:first-child{text-align:left;position:sticky;left:0;background:var(--card,#fff)}'
     + '#sc-tab-recupero .rc-res td.pv{color:#b45309;font-style:italic}#sc-tab-recupero .rc-res td.z{color:#cbd5e1}#sc-tab-recupero .rc-res tr.tot td{font-weight:700;border-top:2px solid var(--border,#e2e8f0)}'
     + '#sc-tab-recupero .rc-d.fut{border:1.5px dashed #c4b5fd;background:#fdfbff}#sc-tab-recupero .rc-d.fut.add{background:#f5f3ff}'
+    + '#sc-tab-recupero .rc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-bottom:6px}'
+    + '#sc-tab-recupero .rc-cc{background:var(--card,#fff);border:1px solid var(--border,#e2e8f0);border-radius:14px;padding:14px;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.05);transition:box-shadow .15s,border-color .15s;display:flex;flex-direction:column;gap:10px}'
+    + '#sc-tab-recupero .rc-cc:hover{box-shadow:0 4px 14px rgba(15,23,42,.09)}#sc-tab-recupero .rc-cc.sel{border-color:var(--teal,#2563eb);box-shadow:0 0 0 2px rgba(37,99,235,.15)}'
+    + '#sc-tab-recupero .rc-cc-top{display:flex;gap:12px;align-items:center}'
+    + '#sc-tab-recupero .rc-ring{position:relative;width:72px;height:72px;flex-shrink:0}#sc-tab-recupero .rc-ring svg{width:72px;height:72px;display:block}'
+    + '#sc-tab-recupero .rc-ph{position:absolute;inset:10px;border-radius:50%;overflow:hidden;background:#334155;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}#sc-tab-recupero .rc-ph img{width:100%;height:100%;object-fit:cover}'
+    + '#sc-tab-recupero .rc-cc-n{font-weight:800;font-size:14px;line-height:1.25;text-transform:uppercase}#sc-tab-recupero .rc-cc-s{font-size:12.5px;color:var(--text-muted,#64748b);margin-top:2px}#sc-tab-recupero .rc-cc-s b{color:var(--text,#1e293b)}'
+    + '#sc-tab-recupero .rc-cc-m{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;background:#f8fafc;border-radius:8px;padding:7px 10px}'
+    + '#sc-tab-recupero .rc-cc-f{display:flex;justify-content:space-between;align-items:center}#sc-tab-recupero .rc-cc-x{font-size:12px;color:var(--teal,#2563eb);font-weight:600}'
+    + '#sc-tab-recupero .rc-cc-det{grid-column:1/-1}#sc-tab-recupero .rc-cc-det .rc-det{border-radius:12px;border:1px solid var(--border,#e2e8f0);border-left:4px solid var(--teal,#2563eb);margin:0}'
+    + 'html[data-pi-tema="scuro"] #sc-tab-recupero .rc-cc-m{background:rgba(255,255,255,.05)}'
     + '@media(max-width:760px){html body #sc-tab-recupero table.rc-prev .nm2{display:none !important}html body #sc-tab-recupero table.rc-prev{table-layout:fixed;width:100% !important}html body #sc-tab-recupero table.rc-prev td,html body #sc-tab-recupero table.rc-prev td *{white-space:normal !important;overflow-wrap:anywhere}html body #sc-tab-recupero table.rc-prev tr > :nth-child(4){width:60px}html body #sc-tab-recupero table.rc-prev tr > :last-child{width:52%}html body #sc-tab-recupero table.rc-prev td,html body #sc-tab-recupero table.rc-prev th{padding:6px 4px !important;font-size:12px}#sc-tab-recupero .rc-chd{font-size:12px;padding:5px 2px}}';
 
   function giorniMese(ym){ var n = new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate(), out = []; for(var g=1; g<=n; g++) out.push(ym+'-'+String(g).padStart(2,'0')); return out; }
