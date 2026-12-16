@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 16/12/2026 12:40</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 16/12/2026 12:40 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -91241,14 +91241,14 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
   /* Ore che resterebbero a fine progetto: mesi salvati come sono, mesi non salvati calcolati con la modalità */
   function stima(opId, mod){ var D = dateOp(opId), ini = D.ini, fine = D.fine; if(!ini || !fine) return null;
     var c = cfg(), P = piani(), acc = righe(opId), cur = (c.dal && c.dal > ini.slice(0,7)) ? c.dal : ini.slice(0,7), end = fine.slice(0,7);
-    for(var k=0; k<60 && cur <= end; k++){ if(!P[opId+'|'+cur]){ var p = pianifica(opId, cur, acc, mod, true); if(p) acc = acc.concat(p); } cur = meseDopo(cur); }
+    for(var k=0; k<60 && cur <= end; k++){ if(!P[opId+'|'+cur] && cur >= oggiDs().slice(0,7)){ var p = pianifica(opId, cur, acc, mod, true); if(p) acc = acc.concat(p); } cur = meseDopo(cur); }
     return somma(magazzino(opId, acc)); }
   /* Andamento del credito mese per mese fino a fine progetto: mesi salvati come sono, gli altri simulati col ritmo.
      credito di un mese = ore prima del servizio − ore già spostate su giorni fino alla fine di quel mese */
   function andamento(opId, mod){ var D = dateOp(opId), ini = D.ini, fine = D.fine; if(!ini || !fine) return null;
     var c = cfg(), P = piani(), acc = righe(opId), start = (c.dal && c.dal > ini.slice(0,7)) ? c.dal : ini.slice(0,7), end = fine.slice(0,7), cur = start, mesi = [];
     var tot = somma(magazzino(opId, [])); if(tot < 0.01) return {tot:0, mesi:[], zero:null, resto:0};
-    for(var k=0; k<60 && cur <= end; k++){ var sal = !!P[opId+'|'+cur]; if(!sal){ var p = pianifica(opId, cur, acc, mod, true); if(p) acc = acc.concat(p); } mesi.push({ym:cur, sal:sal}); cur = meseDopo(cur); }
+    for(var k=0; k<60 && cur <= end; k++){ var sal = !!P[opId+'|'+cur]; if(!sal && cur >= oggiDs().slice(0,7)){ var p = pianifica(opId, cur, acc, mod, true); if(p) acc = acc.concat(p); } mesi.push({ym:cur, sal:sal}); cur = meseDopo(cur); }
     var zero = null, oggiYm = scDataLocale(new Date()).slice(0,7);
     mesi.forEach(function(m){ var lim = m.ym+'-31', usate = 0; acc.forEach(function(r){ if(r.a <= lim) usate += r.ore; }); m.cred = Math.max(0, tot - usate); m.fut = m.ym >= oggiYm; if(zero === null && m.cred < 0.01) zero = m.ym; });
     return {tot:tot, mesi:mesi, zero:zero, resto:mesi.length ? mesi[mesi.length-1].cred : tot}; }
@@ -91257,7 +91257,7 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
       + '<div class="rc-andm"><div class="rc-andb"><div class="rc-andw"><div class="rc-andc" style="height:100%;background:#94a3b8" title="Credito iniziale: '+fh(a.tot)+'h"><span>'+fh(a.tot)+'h</span></div></div><small>inizio</small></div>';
     a.mesi.forEach(function(m){ var col = m.sal ? 'var(--teal,#2563eb)' : (m.fut ? '#bfd3f7' : '#fbbf24'), z = a.zero === m.ym;
       h += '<div class="rc-andb'+(z ? ' z' : '')+'" title="'+nomeMeseAnno(m.ym)+': '+fh(m.cred)+'h in credito'+(m.sal ? ' (salvato)' : (m.fut ? ' (stima)' : ' (da salvare)'))+'"><div class="rc-andw"><div class="rc-andc" style="height:'+Math.max(m.cred > 0.01 ? 3 : 0, m.cred / mx * 100)+'%;background:'+col+'"><span>'+(m.cred > 0.01 ? fh(m.cred) : (z ? '0' : ''))+'</span></div></div><small>'+MESI[+m.ym.slice(5,7)-1].slice(0,3)+(m.ym.slice(5,7) === '01' || m === a.mesi[0] ? ' '+m.ym.slice(2,4) : '')+'</small></div>'; });
-    return h + '</div><div class="rc-sub" style="font-size:11px"><span style="color:var(--teal,#2563eb);font-weight:700">■</span> salvato · <span style="color:#fbbf24;font-weight:700">■</span> passato, da salvare · <span style="color:#bfd3f7;font-weight:700">■</span> stima (giornate normali + recupero col ritmo scelto) · <span style="color:#16a34a;font-weight:700">│</span> azzeramento</div></div>'; }
+    return h + '</div><div class="rc-sub" style="font-size:11px"><span style="color:var(--teal,#2563eb);font-weight:700">■</span> salvato · <span style="color:#fbbf24;font-weight:700">■</span> passato non salvato: non toglie credito · <span style="color:#bfd3f7;font-weight:700">■</span> stima (giornate normali + recupero col ritmo scelto) · <span style="color:#16a34a;font-weight:700">│</span> azzeramento</div></div>'; }
   function modOp(opId){ var sc = scGetDb(), o = ((sc.recupero||{}).ops||{})[opId]; return (o && o.mod) || cfg().mod; }
   function delta(sc, opId, ds){ var P = (sc.recupero||{}).piani; if(!P) return 0; var d = 0;
     Object.keys(P).forEach(function(k){ if(k.split('|')[0] !== opId) return; P[k].forEach(function(r){ if(r.a === ds) d += r.ore; if(r.da === ds) d -= r.ore; }); }); return d; }
@@ -91669,7 +91669,7 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
     var righeR = ops.map(function(o){ var R = righe(o.id), fatte = somma(R), resta = somma(magazzino(o.id, R)), tot = fatte + resta;
       var acc = R.slice();   // mesi passati non salvati: simulati in ordine, così il credito non viene contato due volte
       var cel = mesi.map(function(m){ var sv = P[o.id+'|'+m]; if(sv) return {o:somma(sv), sv:true};
-        if(m < oggiYm && resta > 0.01){ try{ reset(); var pv = pianifica(o.id, m, acc, modOp(o.id)) || []; acc = acc.concat(pv); return {o:somma(pv), sv:false}; }catch(e){} } return {o:0, sv:true}; });
+        if(false && m < oggiYm && resta > 0.01){ try{ reset(); var pv = pianifica(o.id, m, acc, modOp(o.id)) || []; acc = acc.concat(pv); return {o:somma(pv), sv:false}; }catch(e){} } return {o:0, sv:true}; });
       return {nome:((o.cognome||'')+' '+(o.nome||'')).trim(), tot:tot, fatte:fatte, resta:resta, cel:cel}; }).filter(function(r){ return r.tot > 0.01; }).sort(function(a,b){ return a.nome.localeCompare(b.nome); });
     return {mesi:mesi, righe:righeR}; }
   function resoTabella(d){ var h = '<table><tr><th>Volontario</th><th>Credito iniziale</th>'+d.mesi.map(function(m){ return '<th>'+cap1(MESI[+m.slice(5,7)-1].slice(0,3))+' '+m.slice(2,4)+'</th>'; }).join('')+'<th>Recuperate</th><th>Restano</th></tr>';
@@ -91681,13 +91681,13 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
     h += '<tr class="tot"><td>Totale</td><td>'+fh(tt)+'h</td>'+tm.map(function(o){ return '<td>'+(o > 0.01 ? '+'+fh(o)+'h' : '—')+'</td>'; }).join('')+'<td>'+fh(tf)+'h</td><td>'+fh(tr)+'h</td></tr>';
     return h + '</table>'; }
   function resocontoHtml(){ if(!_reso) return ''; var d = resoDati();
-    var h = '<div class="rc-card" id="rc-reso"><div class="rc-fl" style="justify-content:space-between"><div><b>📊 Resoconto delle ore recuperate, mese per mese</b><div class="rc-sub">Ore fatte prima del progetto e spostate sui fogli firma di ogni mese. <span style="color:#b45309;font-style:italic">(+Xh)</span> = mese passato non ancora salvato.</div></div><div class="rc-fl"><button type="button" class="rc-btn o" onclick="rcStampaResoconto()">🖨️ Stampa</button><button type="button" class="rc-link" onclick="rcResoconto()">Chiudi ✕</button></div></div>';
+    var h = '<div class="rc-card" id="rc-reso"><div class="rc-fl" style="justify-content:space-between"><div><b>📊 Resoconto delle ore recuperate, mese per mese</b><div class="rc-sub">Ore fatte prima del progetto e spostate sui fogli firma di ogni mese. Il credito si toglie solo con i mesi salvati.</div></div><div class="rc-fl"><button type="button" class="rc-btn o" onclick="rcStampaResoconto()">🖨️ Stampa</button><button type="button" class="rc-link" onclick="rcResoconto()">Chiudi ✕</button></div></div>';
     if(!d.righe.length) return h + '<div class="rc-sub" style="padding:10px 0">Nessun volontario con ore fatte prima del progetto.</div></div>';
     return h + '<div class="rc-res" style="margin-top:10px">'+resoTabella(d)+'</div></div>'; }
   window.rcStampaResoconto = function(){ var d = resoDati(), w = window.open('', '_blank'); if(!w){ showToast('Consenti le finestre popup per stampare','warning'); return; }
     var prog = ''; try{ prog = SCU_PROGRAMMI[scuProgCorrente()].nome; }catch(e){}
     w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Resoconto ore recuperate</title><style>body{font-family:Arial,sans-serif;margin:24px;color:#0f172a}h1{font-size:18px;margin:0 0 4px}p{font-size:12px;color:#475569;margin:0 0 14px}table{border-collapse:collapse;width:100%;font-size:11.5px}th,td{border:1px solid #cbd5e1;padding:5px 6px;text-align:right;white-space:nowrap}th{background:#f1f5f9;font-size:10.5px}th:first-child,td:first-child{text-align:left}td.pv{color:#b45309;font-style:italic}td.z{color:#94a3b8}tr.tot td{font-weight:700;background:#f8fafc}@page{size:A4 landscape;margin:12mm}</style></head><body>'
-      + '<h1>Servizio Civile '+escapeHtml(prog)+' · Resoconto ore recuperate</h1><p>Ore fatte prima dell\'inizio del progetto e riportate sui fogli firma, mese per mese · aggiornato al '+scDataLocale(new Date()).split('-').reverse().join('/')+'. Tra parentesi: mesi passati non ancora salvati.</p>'
+      + '<h1>Servizio Civile '+escapeHtml(prog)+' · Resoconto ore recuperate</h1><p>Ore fatte prima dell\'inizio del progetto e riportate sui fogli firma, mese per mese · aggiornato al '+scDataLocale(new Date()).split('-').reverse().join('/')+'.</p>'
       + resoTabella(d) + '<script>setTimeout(function(){ window.print(); }, 300)<\/script></body></html>');
     w.document.close(); };
 
