@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 16/12/2026 12:45</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 16/12/2026 12:45 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -91551,7 +91551,8 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
     h += '</div>';
     if(SENZA.length) h += '<div class="rc-sub" style="margin:4px 2px 0">Senza ore in credito: '+SENZA.map(function(x){ return '<a href="#" onclick="event.preventDefault();rcSel(\''+x.id+'\')" style="color:inherit">'+escapeHtml(x.nome)+'</a>'; }).join(', ')+'</div>'
       + SENZA.filter(function(x){ return _sel === x.id; }).map(function(x){ return '<div style="margin-top:8px">'+detHtml(x, ym)+'</div>'; }).join('');
-    h += '<div class="rc-fl" style="justify-content:flex-end;margin-top:14px"><button type="button" class="rc-btn o" onclick="rcFoglioTutti(false)">🖨️ Stampa tutti</button><button type="button" class="rc-btn o" onclick="rcFoglioTutti(true)">⬇️ Scarica i fogli firma di tutti</button><button type="button" class="rc-btn"'+(nDa ? '' : ' disabled')+' onclick="rcApplicaTutti()">✅ Salva '+nm+' per tutti'+(nDa ? ' ('+nDa+')' : '')+'</button></div>';
+    var nSalv = X.filter(function(x){ return !!x.saved; }).length;
+    h += '<div class="rc-fl" style="justify-content:flex-end;margin-top:14px">'+(nSalv ? '<button type="button" class="rc-link" style="margin-right:auto;color:#dc2626" onclick="rcEliminaTutti()">🗑️ Elimina '+nm+' per tutti ('+nSalv+')</button>' : '')+'<button type="button" class="rc-btn o" onclick="rcFoglioTutti(false)">🖨️ Stampa tutti</button><button type="button" class="rc-btn o" onclick="rcFoglioTutti(true)">⬇️ Scarica i fogli firma di tutti</button><button type="button" class="rc-btn"'+(nDa ? '' : ' disabled')+' onclick="rcApplicaTutti()">✅ Salva '+nm+' per tutti'+(nDa ? ' ('+nDa+')' : '')+'</button></div>';
     el.innerHTML = h;
     // il dettaglio si apre sotto la riga di schede in cui sta il volontario scelto
     try{ var det = el.querySelector('.rc-cc-det'), sc0 = el.querySelector('.rc-cc.sel');
@@ -91690,6 +91691,12 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
       + '<h1>Servizio Civile '+escapeHtml(prog)+' · Resoconto ore recuperate</h1><p>Ore fatte prima dell\'inizio del progetto e riportate sui fogli firma, mese per mese · aggiornato al '+scDataLocale(new Date()).split('-').reverse().join('/')+'.</p>'
       + resoTabella(d) + '<script>setTimeout(function(){ window.print(); }, 300)<\/script></body></html>');
     w.document.close(); };
+
+  window.rcEliminaTutti = function(){ if(!puo()) return; var ym = ymTutti(), P = piani(), Q = (scGetDb().recupero || {}).quando || {};
+    var L = scGetOperatori().filter(function(o){ return !!P[o.id+'|'+ym]; }); if(!L.length){ showToast('Nessun recupero salvato per '+fmtYm(ym),'info'); return; }
+    var ore = L.reduce(function(t, o){ return t + somma(P[o.id+'|'+ym]); }, 0);
+    if(!confirm('Elimino il recupero salvato di '+nomeMeseAnno(ym).toLowerCase()+' per '+L.length+' volontari ('+fh(ore)+'h in tutto)?\nLe ore tornano nel credito di ciascuno e il foglio firme torna con le sole ore timbrate. Le timbrature non cambiano.')) return;
+    L.forEach(function(o){ delete P[o.id+'|'+ym]; delete Q[o.id+'|'+ym]; }); saveStorage(); showToast('Recupero di '+fmtYm(ym)+' eliminato per '+L.length+' volontari','success'); window.rcRender(); };
 
   /* ── indicazione del recupero in Presenze e nello storico timbrature (solo Admin / Resp. Generale; il portale dei volontari non cambia) ── */
   function statoGiorno(opId, ds){ var sc = scGetDb(), ini = dateOp(opId).ini, P = piani(), out = {mesi:{}, spost:0, agg:0};
