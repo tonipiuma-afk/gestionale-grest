@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 16/12/2026 11:26</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 16/12/2026 11:26 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -80821,6 +80821,7 @@ function _hoDaFareNuove(){
         }
       }
     }
+      try{ if(typeof window._rcVoci === 'function') out = out.concat(window._rcVoci()); }catch(e){}
   }catch(e){ console.warn('[home] scu nuove', e); }
   // Istituto · servizi esterni
   try{
@@ -91127,18 +91128,30 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
   var VERSI = [['uscita','Prima allunga l\'uscita, poi anticipa l\'entrata'],['entrata','Prima anticipa l\'entrata, poi allunga l\'uscita'],['entrambe','Metà prima dell\'entrata, metà dopo l\'uscita'],['solo_uscita','Solo allungando l\'uscita'],['solo_entrata','Solo anticipando l\'entrata']];
   function puo(){ try{ var r = (typeof AUTH!=='undefined' && AUTH && AUTH.currentUser && AUTH.currentUser.ruolo) || (typeof currentRole!=='undefined' ? currentRole : ''); return ['Admin','Responsabile Generale'].indexOf(r) >= 0; }catch(e){ return false; } }
   function cfg(){ var sc = scGetDb(); sc.recupero = sc.recupero || {}; var c = sc.recupero.cfg = sc.recupero.cfg || {};
-    var d = {dal:'', maxGiorno:6, maxSett:30, maxGg:5, mod:'media', qMedia:1, qLenta:0.5, oraDa:'07:30', oraA:'19:30', verso:'uscita'}; for(var k in d) if(c[k] === undefined) c[k] = d[k]; return c; }
+    var d = {minRec:3, dal:'', maxGiorno:6, maxSett:30, maxGg:5, mod:'media', qMedia:1, qLenta:0.5, oraDa:'07:30', oraA:'19:30', verso:'uscita'}; for(var k in d) if(c[k] === undefined) c[k] = d[k]; return c; }
   /* date di servizio: quelle personali del volontario (subentri, proroghe) se impostate, altrimenti quelle del progetto */
   function dateOp(opId){ var sc = scGetDb(), d = (sc && sc.dateServizio) || {}, imp = _scPortaleImp();
     return {ini: d[opId+'_inizio'] || imp.progettoInizio || '', fine: d[opId+'_fine'] || imp.progettoFine || '', pers: !!(d[opId+'_inizio'] || d[opId+'_fine'])}; }
   function piani(){ var sc = scGetDb(); sc.recupero = sc.recupero || {}; return sc.recupero.piani = sc.recupero.piani || {}; }
+  /* giorni in cui non verranno: sc.recupero.chiusure['YYYY-MM-DD'] = {t:1 tutti, x:{id:1} esclusi, s:{id:1} solo loro} */
+  function chiusure(){ var sc = scGetDb(); sc.recupero = sc.recupero || {}; return sc.recupero.chiusure = sc.recupero.chiusure || {}; }
+  function chiuso(opId, ds){ var c = (((scGetDb() || {}).recupero || {}).chiusure || {})[ds]; if(!c) return false; return (!!c.t && !(c.x || {})[opId]) || !!(c.s || {})[opId]; }
+  function minRec(){ var v = parseFloat(cfg().minRec); return isNaN(v) ? 3 : v; }
+  function segnaQuando(k){ var sc = scGetDb(); sc.recupero = sc.recupero || {}; sc.recupero.quando = sc.recupero.quando || {}; sc.recupero.quando[k] = scDataLocale(new Date()); }
+  var _IPO = false;   // calcolo ipotetico: i giorni da oggi in poi usano i turni caricati in Orari
+  function oggiDs(){ return scDataLocale(new Date()); }
+  /* turno caricato per il giorno: {seg,ore}; settimana con turni ma giorno senza = {seg:[],ore:0}; settimana senza turni = null */
+  function turnoGiorno(opId, ds){ var sc = scGetDb(), oc = (sc && sc.orariCal) || {}, o = oc[ds+'_'+opId];
+    if(o){ var seg = (typeof _tckSeg === 'function') ? _tckSeg(o) : []; return {seg:seg, ore:seg.reduce(function(t, x){ return t + (x[1]-x[0])/60; }, 0)}; }
+    var l = lun(ds); for(var i=0;i<7;i++){ if(oc[piuGiorni(l, i)+'_'+opId]) return {seg:[], ore:0}; } return null; }
+  function sesFut(opId, ds){ var t = turnoGiorno(opId, ds); if(!t || chiuso(opId, ds)) return []; return t.seg.map(function(x){ return {entrata:ds+'T'+hm(x[0])+':00', uscita:ds+'T'+hm(x[1])+':00'}; }); }
   function righe(opId, skip){ var P = piani(), out = []; Object.keys(P).forEach(function(k){ var p = k.split('|'); if(p[0] === opId && p[1] !== skip) out = out.concat(P[k]); }); return out; }
   function mesiSalvati(opId){ return Object.keys(piani()).filter(function(k){ return k.split('|')[0] === opId; }).map(function(k){ return k.split('|')[1]; }).sort(); }
   function somma(a){ return a.reduce(function(s,x){ return s + x.ore; }, 0); }
   function reset(){ _memo = {}; }
   function giornata(sc, opId, ds){ return (sc.giornate||{})[ds+'_'+opId] || 'normale'; }
-  function sesGiorno(sc, opId, ds){ var k = 's|'+opId+'|'+ds; if(!(k in _memo)) _memo[k] = _scSessioniValide(_scTimbrGiorno(sc, opId, ds)); return _memo[k]; }
-  function oreReali(sc, opId, ds){ if(giornata(sc, opId, ds) !== 'normale') return 0; var k = 'o|'+opId+'|'+ds;
+  function sesGiorno(sc, opId, ds){ if(_IPO && ds >= oggiDs() && turnoGiorno(opId, ds)) return sesFut(opId, ds); var k = 's|'+opId+'|'+ds; if(!(k in _memo)) _memo[k] = _scSessioniValide(_scTimbrGiorno(sc, opId, ds)); return _memo[k]; }
+  function oreReali(sc, opId, ds){ if(giornata(sc, opId, ds) !== 'normale') return 0; if(_IPO && ds >= oggiDs()){ var t0 = turnoGiorno(opId, ds); if(t0) return chiuso(opId, ds) ? 0 : t0.ore; } var k = 'o|'+opId+'|'+ds;
     if(!(k in _memo)) _memo[k] = sesGiorno(sc, opId, ds).reduce(function(s,x){ return s + _scOreSessione(x); }, 0); return _memo[k]; }
   function giorniPre(sc, opId, ini){ var k = 'p|'+opId+'|'+ini; if(!(k in _memo)){ var days = {}; (sc.timbrature[opId]||[]).forEach(function(t){ var ds = String(t.ts).slice(0,10); if(ds < ini) days[ds] = 1; }); _memo[k] = Object.keys(days).sort(); } return _memo[k]; }
   function magazzino(opId, R){ var sc = scGetDb(), ini = dateOp(opId).ini, out = []; if(!ini) return out;
@@ -91188,11 +91201,12 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
 
   /* fut = true solo per la stima: per i piani veri si usano soltanto i giorni già passati (timbrature definitive);
      nella stima i giorni futuri feriali valgono come giornate normali da "ore/giorno" del volontario */
-  function pianifica(opId, ym, R, mod, fut){
+  function pianifica(opId, ym, R, mod, fut){ var pr = _IPO; if(fut) _IPO = true; try{ return pianifica0(opId, ym, R, mod, fut); } finally { _IPO = pr; } }
+  function pianifica0(opId, ym, R, mod, fut){
     var sc = scGetDb(), c = cfg(), D = dateOp(opId), ini = D.ini, fine = D.fine; if(!ini || !fine) return null;
     var mag = magazzino(opId, R), out = []; if(!mag.length || (c.dal && ym < c.dal)) return out;
     var q = mod === 'veloce' ? 99 : (mod === 'lenta' ? c.qLenta : c.qMedia), week = {}, oggi = scDataLocale(new Date()), og = oreGiornoOp(opId), M = minGg();
-    function base(ds){ if(fut && ds >= oggi) return (ds >= ini && ds <= fine && !rosso(ds) && giornata(sc, opId, ds) === 'normale') ? og : 0; return oreReali(sc, opId, ds); }
+    function base(ds){ if(fut && ds >= oggi){ var tt = turnoGiorno(opId, ds), el = ds >= ini && ds <= fine && !rosso(ds) && giornata(sc, opId, ds) === 'normale' && !chiuso(opId, ds); return el ? (tt ? tt.ore : og) : 0; } return oreReali(sc, opId, ds); }
     function eff(ds){ var o = base(ds); R.concat(out).forEach(function(r){ if(r.a === ds) o += r.ore; if(r.da === ds) o -= r.ore; }); return o; }
     function wk(l){ if(week[l]) return week[l]; var g = 0, o = 0; for(var i=0;i<7;i++){ var e = eff(piuGiorni(l, i)); if(e > 0.01){ g++; o += e; } } return week[l] = {g:g, o:o}; }
     function ok(ds){ return ds >= ini && ds <= fine && (fut || ds < oggi) && !rosso(ds) && giornata(sc, opId, ds) === 'normale'; }   // esclusi sab/dom, festivi, malattia/permessi, oggi e futuro
@@ -91201,18 +91215,22 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
       var dato = cap - need; if(dato > 0){ if(vuoto) W.g++; W.o += dato; } }
     var n = new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate(), sett = {}, g, ds;
     for(g=1; g<=n; g++) sett[lun(ym+'-'+String(g).padStart(2,'0'))] = 1;
+    // 0) giorni in cui non verranno (segnati in Gestione ore): giornate di recupero intere, mai sotto il minimo di ore
+    for(g=1; g<=n && mag.length; g++){ ds = ym+'-'+String(g).padStart(2,'0'); if(!chiuso(opId, ds) || !ok(ds) || eff(ds) > 0.01) continue;
+      var m0 = margini(sesGiorno(sc, opId, ds), c); if(!m0) continue; var W0 = wk(lun(ds));
+      var cap0 = Math.floor(Math.min(og, c.maxGiorno, c.maxSett - W0.o, m0.tot/60, somma(mag)) * 4) / 4; if(cap0 < minRec()) continue; prendi(ds, cap0, W0); }
     // 1) prima le settimane sotto il minimo di giorni: i giorni feriali vuoti (senza malattia/permessi) diventano giornate di recupero da "ore/giorno"
-    Object.keys(sett).sort().forEach(function(l){ if(!mag.length) return; var dom = piuGiorni(l, 6); if(l < ini || dom > fine || dom >= oggi) return;
+    Object.keys(sett).sort().forEach(function(l){ if(!mag.length) return; var dom = piuGiorni(l, 6); if(l < ini || dom > fine || (!fut && dom >= oggi)) return;
       var giorni = 0, fest = 0, cand = [];
       for(var i=0;i<7;i++){ var d = piuGiorni(l, i); if(festivoFeriale(d)) fest++; if(giornata(sc, opId, d) !== 'normale' || eff(d) > 0.01) giorni++; else if(d.slice(0,7) === ym && ok(d)) cand.push(d); }
       var manca = M - fest - giorni;
       cand.forEach(function(d){ if(manca <= 0 || !mag.length) return; var m = margini(sesGiorno(sc, opId, d), c); if(!m) return; var W = wk(l);
-        var cap = Math.floor(Math.min(og, c.maxGiorno, c.maxSett - W.o, m.tot/60) * 4) / 4; if(cap < 0.25) return; prendi(d, cap, W); manca--; });
+        var cap = Math.floor(Math.min(og, c.maxGiorno, c.maxSett - W.o, m.tot/60, somma(mag)) * 4) / 4; if(cap < minRec()) return; prendi(d, cap, W); manca--; });
     });
     // 2) poi la distribuzione normale col ritmo scelto
     for(g=1; g<=n && mag.length; g++){
       ds = ym+'-'+String(g).padStart(2,'0'); if(!ok(ds)) continue;
-      var e = eff(ds), W = wk(lun(ds)); if(e < 0.01 && W.g >= c.maxGg) continue;
+      var e = eff(ds), W = wk(lun(ds)); if(e < 0.01) continue;
       var m = margini(sesGiorno(sc, opId, ds), c); if(!m) continue;
       var b = base(ds), capW = m.tot/60 - (m.vuoto ? b : 0) - (e - b);                // spazio nella finestra oraria (prima e/o dopo)
       var cap = Math.floor(Math.min(c.maxGiorno - e, c.maxSett - W.o, q, capW) * 4) / 4; if(cap < 0.25) continue;
@@ -91250,7 +91268,7 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
   /* Turni del giorno come escono sul foglio, con dl ore aggiunte (+) o tolte (−). null = niente da cambiare */
   function giornoFoglio(sc, opId, ds, dl){
     if(Math.abs(dl) < 0.001) return null;
-    var c = cfg(), ses = _scSessioniValide(_scTimbrGiorno(sc, opId, ds)).slice(0,2);
+    var c = cfg(), ses = sesGiorno(sc, opId, ds).slice(0,2);
     var inc = ses.some(function(x){ return !x.entrata || !x.uscita; });
     var L = ses.map(function(x){ return (x.entrata && x.uscita) ? {e:minOra(x.entrata), u:minOra(x.uscita), ore:_scOreSessione(x)} : {inc:true, ent:_scFmtOraTs(x.entrata), usc:_scFmtOraTs(x.uscita), ore:0}; });
     if(dl > 0){
@@ -91298,6 +91316,7 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
     }); });
     Object.keys(usato).forEach(function(ds){ var re = oreReali(sc, opId, ds); if(usato[ds] > re + 0.01) Object.keys(chi[ds]).forEach(function(ym){ add(ym, 'le ore del '+fmtDs(ds)+' sono cambiate (spostate '+scFmtOreCent(usato[ds])+'h, timbrate '+scFmtOreCent(re)+'h)'); }); });
     Object.keys(agg).forEach(function(ds){ if(giornata(sc, opId, ds) !== 'normale') return; var m = margini(sesGiorno(sc, opId, ds), c), ym = aggYm[ds];
+      if(oreReali(sc, opId, ds) < 0.01 && agg[ds] < minRec() - 0.01) add(ym, 'il '+fmtDs(ds)+' è una giornata di recupero di '+fh(agg[ds])+'h, sotto il minimo di '+fh(minRec())+'h');
       if(!m) add(ym, 'il '+fmtDs(ds)+' ha un turno aperto o più di 2 turni');
       else if(!m.vuoto && agg[ds]*60 > m.tot + 1) add(ym, 'il '+fmtDs(ds)+' esce dall\'orario '+c.oraDa+'–'+c.oraA); });
     // limiti del giorno e della settimana, con le ore reali di oggi + tutte le ore recuperate salvate
@@ -91313,7 +91332,7 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
 
   /* ── azioni ── */
   window.rcSalvaCfg = function(){ if(!puo()) return; var c = cfg(), v = function(id){ return (document.getElementById(id)||{}).value; };
-    c.dal = v('rc-dal')||''; c.maxGiorno = parseFloat(v('rc-mg'))||6; c.maxSett = parseFloat(v('rc-ms'))||30; c.maxGg = parseInt(v('rc-mgg'))||5;
+    c.dal = v('rc-dal')||''; c.minRec = parseFloat(v('rc-mr'))||3; c.maxGiorno = parseFloat(v('rc-mg'))||6; c.maxSett = parseFloat(v('rc-ms'))||30; c.maxGg = parseInt(v('rc-mgg'))||5;
     c.oraDa = v('rc-od')||'07:30'; c.oraA = v('rc-oa')||'19:30'; c.qMedia = parseFloat(v('rc-qm'))||1; c.qLenta = parseFloat(v('rc-ql'))||0.5; c.mod = v('rc-mod')||'media'; c.verso = v('rc-verso')||'uscita';
     saveStorage(); showToast('✅ Parametri salvati','success'); window.rcRender(); };
   window.rcModOp = function(opId, m){ if(!puo()) return; var sc = scGetDb(); sc.recupero = sc.recupero||{}; sc.recupero.ops = sc.recupero.ops||{}; sc.recupero.ops[opId] = {mod:m||null}; saveStorage(); window.rcRender(); };
@@ -91322,23 +91341,23 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
   function ymDi(opId){ return ymTutti(); }
   window.rcApplica = function(opId){ if(!puo()) return; reset(); var ym = ymDi(opId); if(piani()[opId+'|'+ym] && !confirm('Per '+fmtYm(ym)+' c\'è già una spalmatura salvata. La sostituisco con un nuovo calcolo?')) return;
     var p = pianifica(opId, ym, righe(opId, ym), modOp(opId)); if(p === null){ showToast('Imposta prima Inizio e Fine progetto','warning'); return; }
-    if(!p.length){ showToast('Niente da spalmare in questo mese','info'); return; } piani()[opId+'|'+ym] = p; saveStorage(); showToast('✅ Spalmatura del mese salvata','success'); window.rcRender(); };
+    if(!p.length){ showToast('Niente da spalmare in questo mese','info'); return; } piani()[opId+'|'+ym] = p; segnaQuando(opId+'|'+ym); saveStorage(); showToast('✅ Spalmatura del mese salvata','success'); window.rcRender(); };
   window.rcElimina = function(opId){ if(!puo()) return; var ym = ymDi(opId), k = opId+'|'+ym; if(!piani()[k]){ showToast('Nessuna spalmatura salvata per questo mese','info'); return; }
     if(!confirm('Eliminare la spalmatura di '+fmtYm(ym)+'? Le ore tornano in credito. Le timbrature non cambiano.')) return; delete piani()[k]; saveStorage(); showToast('Spalmatura eliminata','success'); window.rcRender(); };
   /* Ricalcola il mese indicato e tutti i mesi salvati dopo, in ordine (i mesi prima restano come sono) */
   window.rcRicalcola = function(opId, ym){ if(!puo()) return; reset(); var P = piani(), mesi = mesiSalvati(opId).filter(function(m){ return m >= ym; }), mod = modOp(opId);
     if(!mesi.length) return; if(!confirm('Ricalcolare la spalmatura di '+mesi.map(fmtYm).join(', ')+' con i dati e i parametri di oggi?\nLe timbrature non cambiano. Se hai già consegnato quei fogli firma, ristampali.')) return;
     mesi.forEach(function(m){ delete P[opId+'|'+m]; });
-    var vuoti = 0; mesi.forEach(function(m){ reset(); var p = pianifica(opId, m, righe(opId, m), mod); if(p && p.length) P[opId+'|'+m] = p; else vuoti++; });
+    var vuoti = 0; mesi.forEach(function(m){ reset(); var p = pianifica(opId, m, righe(opId, m), mod); if(p && p.length){ P[opId+'|'+m] = p; segnaQuando(opId+'|'+m); } else vuoti++; });
     saveStorage(); showToast('✅ Ricalcolati '+(mesi.length-vuoti)+' mesi'+(vuoti ? ' ('+vuoti+' senza più ore da spalmare)' : ''),'success'); window.rcRender(); };
   window.rcApplicaTutti = function(){ if(!puo()) return; reset(); var ym = ymTutti(), ops = scGetOperatori(), P = piani(), da = [], gia = 0, zero = 0;
     var senzaDate = 0; ops.forEach(function(o){ if(P[o.id+'|'+ym]){ gia++; return; } var p = pianifica(o.id, ym, righe(o.id, ym), modOp(o.id)); if(p === null) senzaDate++; else if(p.length) da.push([o.id, p]); else zero++; });
     if(senzaDate && senzaDate === ops.length){ showToast('Imposta prima Inizio e Fine progetto','warning'); return; }
     if(!da.length){ showToast('Niente da salvare per '+fmtYm(ym)+(gia ? ' ('+gia+' già salvati)' : ''),'info'); return; }
     if(!confirm('Salvo la spalmatura di '+fmtYm(ym)+' per '+da.length+' volontari ('+scFmtOreCent(da.reduce(function(s,x){ return s + somma(x[1]); },0))+'h in tutto).'+(gia ? '\n'+gia+' hanno già un piano salvato: non li tocco.' : '')+(zero ? '\n'+zero+' non hanno ore da spalmare in questo mese.' : ''))) return;
-    da.forEach(function(x){ P[x[0]+'|'+ym] = x[1]; }); saveStorage(); showToast('✅ Spalmatura di '+fmtYm(ym)+' salvata per '+da.length+' volontari','success'); window.rcRender(); };
+    da.forEach(function(x){ P[x[0]+'|'+ym] = x[1]; segnaQuando(x[0]+'|'+ym); }); saveStorage(); showToast('✅ Spalmatura di '+fmtYm(ym)+' salvata per '+da.length+' volontari','success'); window.rcRender(); };
   window.rcFoglio = function(opId, con, pdf){ if(!puo()) return; reset(); var ym = ymDi(opId), op = scGetOperatori().filter(function(o){ return o.id === opId; })[0]; if(!op) return;
-    if(con && !piani()[opId+'|'+ym]){ var p = pianifica(opId, ym, righe(opId, ym), modOp(opId)); if(p && p.length){ if(!confirm('Per '+fmtYm(ym)+' non c\'è una spalmatura salvata. La calcolo e la salvo ora?')) return; piani()[opId+'|'+ym] = p; saveStorage(); } }
+    if(con && !piani()[opId+'|'+ym]){ var p = pianifica(opId, ym, righe(opId, ym), modOp(opId)); if(p && p.length){ if(!confirm('Per '+fmtYm(ym)+' non c\'è una spalmatura salvata. La calcolo e la salvo ora?')) return; piani()[opId+'|'+ym] = p; segnaQuando(opId+'|'+ym); saveStorage(); } }
     foglio([op], ym, con, pdf); };
   window.rcFoglioTutti = function(pdf){ if(!puo()) return; reset(); var ym = ymTutti(), ops = scGetOperatori(), P = piani();
     var manca = ops.filter(function(o){ if(P[o.id+'|'+ym]) return false; var p = pianifica(o.id, ym, righe(o.id, ym), modOp(o.id)); return p && p.length; });
@@ -91391,15 +91410,16 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
     + '#sc-tab-recupero .rc-row{grid-template-columns:1fr 1fr;border:1px solid var(--border,#e2e8f0);border-radius:10px;margin-bottom:8px}#sc-tab-recupero .rc-row.sel{margin-bottom:0}#sc-tab-recupero .rc-row .x{display:none}'
     + '#sc-tab-recupero .rc-row .nm{grid-column:1/-1}#sc-tab-recupero .rc-row .av{grid-column:1/-1}#sc-tab-recupero .lbl{display:block}#sc-tab-recupero .rc-d{min-height:46px;font-size:9.5px;padding:2px 3px;cursor:pointer}#sc-tab-recupero .rc-full{display:none}#sc-tab-recupero .rc-short{display:block}'
     + '#sc-tab-recupero .rc-gd:not(:empty){display:block;margin-top:8px;padding:8px 10px;border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--card,#fff)}#sc-tab-recupero .rc-gd .rc-l{font-size:12px}#sc-tab-recupero .rc-mese input{width:165px;font-size:15px}#sc-tab-recupero .rc-andm{gap:2px}#sc-tab-recupero .rc-andb small,#sc-tab-recupero .rc-andc span{font-size:7.5px}}'
-    + '</style>'; }
+    + RC_CSS2 + '</style>'; }
 
   /* dati di un volontario per il mese: stato, ore del mese, avanzamento, stima */
   function info(op, ym){ var id = op.id, P = piani(), saved = P[id+'|'+ym], R = righe(id), fatte = somma(R), da = somma(magazzino(id, R)), tot = fatte + da, mod = modOp(id), pb = problemi(id);
     var prev = saved ? null : (pianifica(id, ym, righe(id, ym), mod) || []), oreMese = saved ? somma(saved) : somma(prev || []);
+    var ipo = (!saved && ym === oggiDs().slice(0,7) && tot > 0.01) ? (pianifica(id, ym, righe(id, ym), mod, true) || []) : null;
     var an = tot > 0.01 ? andamento(id, mod) : null;
     var st = pb[ym] ? 'wa' : (saved ? 'ok' : (prev && prev.length ? 'da' : 'no'));
     var corte = settimaneCorte(id, ym);
-    return {corte:corte, id:id, op:op, nome:((op.cognome||'')+' '+(op.nome||'')).trim(), saved:saved, prev:prev, oreMese:oreMese, fatte:fatte, da:da, tot:tot, mod:mod, pb:pb, st:st, stima:an ? an.resto : (tot > 0.01 ? null : 0), and:an}; }
+    return {ipo:ipo, oreIpo:ipo ? somma(ipo) : 0, corte:corte, id:id, op:op, nome:((op.cognome||'')+' '+(op.nome||'')).trim(), saved:saved, prev:prev, oreMese:oreMese, fatte:fatte, da:da, tot:tot, mod:mod, pb:pb, st:st, stima:an ? an.resto : (tot > 0.01 ? null : 0), and:an}; }
   function chip(x, ym){ var nm = nomeMese(ym);
     if(x.st === 'wa') return '<span class="rc-chip c-wa">⚠️ Da ricalcolare</span>';
     if(x.st === 'ok') return '<span class="rc-chip c-ok">Salvato</span>';
@@ -91415,16 +91435,17 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
   function giornoDett(sc, opId, ds, add, sub){
     var ses = sesGiorno(sc, opId, ds).slice(0,2), T = ses.filter(function(x){ return x.entrata && x.uscita; }).map(function(x){ return {e:minOra(x.entrata), u:minOra(x.uscita), ore:_scOreSessione(x)}; });
     var real = oreReali(sc, opId, ds), dl = add - sub, L = Math.abs(dl) > 0.01 ? giornoFoglio(sc, opId, ds, dl) : null, righe = [], corto = '';
+    var TL = (_IPO && ds >= oggiDs()) ? 'Turno' : 'Timbrato';
     function riga(cls, et, orario, ore){ righe.push('<div class="rc-l '+cls+'"><span>'+et+'</span><span>'+orario+(ore ? ' <b>'+ore+'</b>' : '')+'</span></div>'); }
     var tTxt = T.map(function(x){ return hm(x.e)+'–'+hm(x.u); }).join(' · ');
     if(dl > 0.01 && L && L.length){
-      if(!T.length){ riga('add', '+'+fmtMin(dl*60)+' giornata di recupero', hm(L[0].e)+'–'+hm(L[0].u)); riga('', 'Timbrato', '—'); corto = '+'+fmtMin(dl*60); }
+      if(!T.length){ riga('add', '+'+fmtMin(dl*60)+' giornata di recupero', hm(L[0].e)+'–'+hm(L[0].u)); riga('', TL, '—'); corto = '+'+fmtMin(dl*60); }
       else { var ent = T[0].e - L[0].e, usc = L[L.length-1].u - T[T.length-1].u;
         if(ent > 0.5) riga('add', '+'+fmtMin(ent)+' entrata', hm(L[0].e)+'–'+hm(T[0].e));
-        riga('', 'Timbrato', tTxt, fh(real)+'h');
+        riga('', TL, tTxt, fh(real)+'h');
         if(usc > 0.5) riga('add', '+'+fmtMin(usc)+' uscita', hm(T[T.length-1].u)+'–'+hm(L[L.length-1].u));
         corto = (ent > 0.5 ? '◂ ' : '')+'+'+fmtMin(dl*60)+(usc > 0.5 ? ' ▸' : ''); }
-    } else if(T.length || real > 0.01){ riga('', 'Timbrato', tTxt || '—', fh(real)+'h'); }
+    } else if(T.length || real > 0.01){ riga('', TL, tTxt || '—', fh(real)+'h'); }
     if(dl < -0.01 && T.length){ var rem = -dl*60, seg = [];
       for(var i=T.length-1; i>=0 && rem > 0.5; i--){ var t = Math.min(rem, T[i].u - T[i].e); seg.unshift(hm(T[i].u - t)+'–'+hm(T[i].u)); rem -= t; }
       riga('sub', '−'+fmtMin(-dl*60)+' tolte', seg.join(' · ')); corto = '−'+fmtMin(-dl*60); }
@@ -91441,7 +91462,9 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
       R.forEach(function(r){ if(r.a === ds) add += r.ore; if(r.da === ds) sub += r.ore; });
       var dt = tg === 'normale' ? giornoDett(sc, opId, ds, add, sub) : {html:'', corto:''};
       var cls = 'rc-d'+(ro ? ' r' : '')+(add > 0.01 ? ' add' : '')+(pre && real > 0.01 ? ' pre' : '')+(post ? ' post' : '');
-      h += '<div class="'+cls+'" onclick="rcGiorno(this)"><b>'+g+'</b>'+(tg !== 'normale' ? '<div>🩺 '+(tg === 'malattia' ? 'malattia' : 'permesso')+'</div>' : '')
+      var chi = chiuso(opId, ds) && !ro && !pre && !post && tg === 'normale';
+      if(chi) cls += ' chi'; if(_IPO && ds >= oggiDs() && !ro) cls += ' fut';
+      h += '<div class="'+cls+'" onclick="rcGiorno(this)"><b>'+g+'</b>'+(!ro && !pre && !post && tg === 'normale' ? '<button type="button" class="rc-chb'+(chi ? ' on' : '')+'" title="'+(chi ? 'Viene questo giorno' : 'Non viene questo giorno')+'" onclick="event.stopPropagation();rcChiusoOp(\''+opId+'\',\''+ds+'\')">🚫</button>' : '')+(chi && real < 0.01 && add < 0.01 ? '<div class="t">non viene</div>' : '')+(tg !== 'normale' ? '<div>🩺 '+(tg === 'malattia' ? 'malattia' : 'permesso')+'</div>' : '')
         + '<div class="rc-full">'+dt.html+(pre && real > 0.01 && sub < 0.01 ? '<div class="rc-l sub"><span>in credito</span></div>' : '')+'</div>'
         + '<div class="rc-short">'+(dt.corto ? '<div class="'+(sub > 0.01 ? 'm' : 'p')+'">'+dt.corto+'</div>' : (real > 0.01 ? '<div>'+fh(real)+'h</div>' : ''))+'</div></div>'; }
     return h + '</div><div class="rc-gd" id="rc-gd-'+opId+'"></div><div class="rc-sub" style="font-size:11px;margin-top:6px"><b>Timbrato</b> = orario vero · <span style="color:var(--teal,#2563eb);font-weight:700">+ entrata / uscita</span> = ore recuperate aggiunte · <span style="color:#c2410c;font-weight:700">− tolte</span> = ore spostate su altri mesi · <b>Foglio</b> = orario che esce sul foglio firme · giorni rossi esclusi</div>'; }
@@ -91463,7 +91486,10 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
     if(x.and){ h += andHtml(x.and);
       var cf = ['veloce','media','lenta'].map(function(m){ var a = m === x.mod ? x.and : andamento(id, m); return '<span'+(m === x.mod ? ' style="font-weight:700;color:var(--text,#1e293b)"' : '')+'>'+cap1(m)+': '+(a && a.zero ? nomeMeseAnno(a.zero).toLowerCase() : '<span style="color:#dc2626">restano '+fh(a ? a.resto : x.da)+'h</span>')+'</span>'; }).join(' · ');
       h += '<div class="rc-sub" style="margin-top:4px">Azzeramento per ritmo: '+cf+'</div>'; }
-    h += calHtml(id, ym, x.saved || x.prev || []);   // righe() esclude il mese: qui va aggiunto il piano del mese (salvato o anteprima)
+    if(x.ipo){ var gi = {}; x.ipo.forEach(function(r){ gi[r.a] = 1; });
+      h += '<div class="rc-sub" style="margin-top:10px;padding:8px 10px;border-radius:8px;background:#faf5ff;border:1px solid #e9d5ff;color:#6b21a8">🔮 <b>Previsione fino a fine '+nm+': +'+fh(x.oreIpo)+'h su '+Object.keys(gi).length+' giorni</b>. Fino a oggi usa le timbrature, da domani i turni caricati in Orari (giorni col bordo viola). Sul foglio firme va solo ciò che è timbrato davvero: salva il mese quando è finito.</div>';
+      _IPO = true; try{ h += calHtml(id, ym, x.ipo); } finally { _IPO = false; } }
+    else h += calHtml(id, ym, x.saved || x.prev || []);   // righe() esclude il mese: qui va aggiunto il piano del mese (salvato o anteprima)
     h += '<div class="rc-fl" style="justify-content:space-between;margin-top:12px;border-top:1px solid var(--border,#e2e8f0);padding-top:12px"><div class="rc-fl"><b>Foglio firme '+nm+'</b>'
       + '<span class="rc-sw'+(_conRec ? ' on' : '')+'" onclick="rcConRec()"><i></i>con ore recuperate</span>'
       + '<button type="button" class="rc-btn o" onclick="rcFoglio(\''+id+'\','+_conRec+',true)">⬇️ PDF</button><button type="button" class="rc-btn o" onclick="rcFoglio(\''+id+'\','+_conRec+',false)">🖨️ Stampa</button></div>'
@@ -91481,19 +91507,20 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
     var nCon = X.filter(function(x){ return x.tot > 0.01; }).length, nOk = X.filter(function(x){ return x.st === 'ok'; }).length, nDa = X.filter(function(x){ return x.st === 'da'; }).length, nWa = X.filter(function(x){ return Object.keys(x.pb).length; }).length;
     var vName = (VERSI.filter(function(v){ return v[0] === c.verso; })[0] || VERSI[0])[1];
     var h = css() + '<div class="rc-top"><div><div class="rc-h1">Gestione ore</div><div class="rc-sub">Le ore fatte prima dell\'inizio progetto ('+(imp.progettoInizio ? imp.progettoInizio.split('-').reverse().join('/') : '<b style="color:#dc2626">inizio non impostato</b>')+') vengono riportate sui fogli firma dei mesi successivi. Le timbrature non cambiano.</div></div>'
-      + '<div class="rc-mese"><button type="button" class="rc-arr" onclick="rcMeseSposta(-1)">◀</button><input type="month" value="'+ym+'" onchange="rcMeseTutti(this.value)" title="Scegli il mese"><button type="button" class="rc-arr" onclick="rcMeseSposta(1)">▶</button></div></div>';
+      + '<div class="rc-fl"><button type="button" class="rc-btn o" onclick="rcResoconto()">📊 Resoconto di tutti i mesi</button><div class="rc-mese"><button type="button" class="rc-arr" onclick="rcMeseSposta(-1)">◀</button><input type="month" value="'+ym+'" onchange="rcMeseTutti(this.value)" title="Scegli il mese"><button type="button" class="rc-arr" onclick="rcMeseSposta(1)">▶</button></div></div></div>';
     if(!imp.progettoInizio || !imp.progettoFine) h += '<div class="rc-warn" style="margin:0 0 12px">Imposta Inizio e Fine progetto in Servizio Civile › Impostazioni: senza le date non si può calcolare niente.</div>';
 
     // regole (chiuse con riassunto)
-    h += '<div class="rc-card rc-rules" style="padding:11px 16px"><div class="rc-fl" style="justify-content:space-between;cursor:pointer" onclick="rcRegole()"><div><b>⚙️ Regole di recupero</b> &nbsp;<span class="rc-sub">'+cap1(c.mod)+' · max '+fh(c.maxGiorno)+'h/giorno · '+fh(c.maxSett)+'h/sett. · '+c.oraDa+'–'+c.oraA+' · '+vName.toLowerCase()+(c.dal ? ' · dal '+nomeMeseAnno(c.dal).toLowerCase() : '')+'</span></div><span style="color:var(--teal,#2563eb);font-weight:600;font-size:13px">'+(_rulesOpen ? 'Chiudi ▴' : 'Modifica ▾')+'</span></div>';
+    h += '<div class="rc-card rc-rules" style="padding:11px 16px"><div class="rc-fl" style="justify-content:space-between;cursor:pointer" onclick="rcRegole()"><div><b>⚙️ Regole di recupero</b> &nbsp;<span class="rc-sub">'+cap1(c.mod)+' · giornate di recupero min '+fh(minRec())+'h · max '+fh(c.maxGiorno)+'h/giorno · '+fh(c.maxSett)+'h/sett. · '+c.oraDa+'–'+c.oraA+' · '+vName.toLowerCase()+(c.dal ? ' · dal '+nomeMeseAnno(c.dal).toLowerCase() : '')+'</span></div><span style="color:var(--teal,#2563eb);font-weight:600;font-size:13px">'+(_rulesOpen ? 'Chiudi ▴' : 'Modifica ▾')+'</span></div>';
     if(_rulesOpen){ var f = function(l, id, v, t, x){ return '<label>'+l+'<br><input id="'+id+'" type="'+t+'" value="'+v+'" '+(x||'')+' class="form-control" onchange="rcSalvaCfg()"></label>'; };
-      h += '<div class="rc-fl" style="margin-top:12px;align-items:flex-end">'+f('Recupera dal mese','rc-dal',c.dal,'month')+f('Max ore/giorno','rc-mg',c.maxGiorno,'number','step="0.25" min="1"')+f('Max ore/settimana','rc-ms',c.maxSett,'number','step="0.5" min="1"')+f('Max giorni/sett.','rc-mgg',c.maxGg,'number','min="1" max="7"')+f('Orario da','rc-od',c.oraDa,'time')+f('a','rc-oa',c.oraA,'time')
+      h += '<div class="rc-fl" style="margin-top:12px;align-items:flex-end">'+f('Recupera dal mese','rc-dal',c.dal,'month')+f('Max ore/giorno','rc-mg',c.maxGiorno,'number','step="0.25" min="1"')+f('Max ore/settimana','rc-ms',c.maxSett,'number','step="0.5" min="1"')+f('Max giorni/sett.','rc-mgg',c.maxGg,'number','min="1" max="7"')+f('Minimo ore giornata di recupero','rc-mr',minRec(),'number','step="0.5" min="1"')+f('Orario da','rc-od',c.oraDa,'time')+f('a','rc-oa',c.oraA,'time')
         + '<label>Ritmo predefinito<br><select id="rc-mod" class="form-control" onchange="rcSalvaCfg()">'+['veloce','media','lenta'].map(function(m){ return '<option value="'+m+'"'+(m === c.mod ? ' selected' : '')+'>'+cap1(m)+'</option>'; }).join('')+'</select></label>'
         + f('Ore/giorno "media"','rc-qm',c.qMedia,'number','step="0.25" min="0.25"')+f('Ore/giorno "lenta"','rc-ql',c.qLenta,'number','step="0.25" min="0.25"')
         + '<label>Dove aggiungere le ore<br><select id="rc-verso" class="form-control" style="max-width:330px" onchange="rcSalvaCfg()">'+VERSI.map(function(v){ return '<option value="'+v[0]+'"'+(v[0] === c.verso ? ' selected' : '')+'>'+v[1]+'</option>'; }).join('')+'</select></label></div>'
-        + '<div class="rc-sub" style="margin-top:8px">Veloce = fino al massimo giornaliero. Sabato, domenica, festivi, malattia e permessi sono sempre esclusi. Le modifiche valgono per i mesi non ancora salvati (quelli salvati si aggiornano con "Ricalcola").</div>'; }
+        + '<div class="rc-sub" style="margin-top:8px">Veloce = fino al massimo giornaliero. Un giorno in cui il volontario non è venuto diventa una giornata di recupero intera (le sue ore/giorno), mai sotto il minimo: se il credito non basta, il giorno resta vuoto. Il ritmo allunga solo i giorni in cui è venuto. Sabato, domenica, festivi, malattia e permessi sono sempre esclusi. Le modifiche valgono per i mesi non ancora salvati (quelli salvati si aggiornano con "Ricalcola").</div>'; }
     h += '</div>';
 
+    h += avvisoIncompleti(ym) + chiusureHtml(ym, X) + resocontoHtml();
     if(ym >= scDataLocale(new Date()).slice(0,7)) h += '<div class="rc-sub" style="margin:-4px 0 12px;color:#1d4ed8">ℹ️ '+cap1(nm)+' è in corso o futuro: si recuperano solo i giorni già passati. Salva o ricalcola a fine mese.</div>';
     // numeri del mese
     h += '<div class="rc-kpi"><div class="rc-k"><b>'+nCon+'</b><span>Volontari con ore in credito</span></div><div class="rc-k"><b style="color:#16a34a">'+nOk+'</b><span>'+cap1(nm)+' salvato</span></div><div class="rc-k"><b style="color:#b45309">'+nDa+'</b><span>'+cap1(nm)+' da salvare</span></div><div class="rc-k"><b style="color:'+(nWa ? '#dc2626' : 'inherit')+'">'+nWa+'</b><span>Da ricalcolare</span></div></div>';
@@ -91506,10 +91533,131 @@ body.ap-entra #portale-animatore, body.ap-entra #portale-genitore{ animation:apS
     X.forEach(function(x){ var pc = x.tot > 0.01 ? Math.round(x.fatte / x.tot * 100) : 0, sel = _sel === x.id;
       h += '<div class="rc-row'+(sel ? ' sel' : '')+'" onclick="rcSel(\''+x.id+'\')"><div class="nm"><b>'+escapeHtml(x.nome)+'</b>'+(Object.keys(x.pb).length && x.st !== 'wa' ? ' <span title="Altri mesi da ricalcolare">⚠️</span>' : '')+(x.corte.length ? ' <span title="Settimane sotto i '+minGg()+' giorni: '+x.corte.map(fmtSett).join(', ')+'">📅</span>' : '')+'</div>'
         + '<div class="av" style="display:flex;align-items:center;gap:8px">'+(x.tot > 0.01 ? '<span class="rc-bar"><i style="width:'+pc+'%'+(x.da < 0.01 ? ';background:#16a34a' : '')+'"></i></span><span style="white-space:nowrap">'+fh(x.fatte)+' / '+fh(x.tot)+'h</span>' : '<span class="text-muted">—</span>')+'</div>'
-        + '<div>'+chip(x, ym)+'</div><div><span class="lbl">Ore del mese</span>'+(x.oreMese > 0.01 ? '+'+fh(x.oreMese)+'h' : '<span class="text-muted">—</span>')+'</div><div><span class="lbl">Azzeramento credito</span>'+fineHtml(x)+'</div><div class="x" style="color:var(--teal,#2563eb)">'+(sel ? '▾' : '▸')+'</div></div>';
+        + '<div>'+chip(x, ym)+'</div><div><span class="lbl">Ore del mese</span>'+(x.oreMese > 0.01 ? '+'+fh(x.oreMese)+'h' : '<span class="text-muted">—</span>')+(x.ipo && x.oreIpo > x.oreMese + 0.01 ? '<div style="font-size:11px;color:#7c3aed;font-weight:600">a fine mese: +'+fh(x.oreIpo)+'h</div>' : '')+'</div><div><span class="lbl">Azzeramento credito</span>'+fineHtml(x)+'</div><div class="x" style="color:var(--teal,#2563eb)">'+(sel ? '▾' : '▸')+'</div></div>';
       if(sel) h += detHtml(x, ym); });
     h += '<div class="rc-fl" style="justify-content:flex-end;margin-top:14px"><button type="button" class="rc-btn o" onclick="rcFoglioTutti(false)">🖨️ Stampa tutti</button><button type="button" class="rc-btn o" onclick="rcFoglioTutti(true)">⬇️ Scarica i fogli firma di tutti</button><button type="button" class="rc-btn"'+(nDa ? '' : ' disabled')+' onclick="rcApplicaTutti()">✅ Salva '+nm+' per tutti'+(nDa ? ' ('+nDa+')' : '')+'</button></div></div>';
     el.innerHTML = h; };
+  /* ══ A · giorni in cui non verranno ══ */
+  var RC_CSS2 = '#sc-tab-recupero .rc-chb{float:right;border:0;background:none;padding:0 1px;font-size:10px;line-height:1;cursor:pointer;opacity:.18;filter:grayscale(1)}'
+    + '#sc-tab-recupero .rc-d:hover .rc-chb{opacity:.6}#sc-tab-recupero .rc-chb.on{opacity:1 !important;filter:none}'
+    + '#sc-tab-recupero .rc-d.chi{background:repeating-linear-gradient(135deg,#f8fafc 0 6px,#f1f5f9 6px 12px);border-style:dashed}'
+    + '#sc-tab-recupero .rc-d.chi.add{background:#f5f8ff;border-style:dashed;border-color:#93b4f5}'
+    + '#sc-tab-recupero .rc-chg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:10px;max-width:520px}'
+    + '#sc-tab-recupero .rc-chg .h{text-align:center;font-size:10px;color:var(--text-muted,#64748b);font-weight:600}'
+    + '#sc-tab-recupero .rc-chd{border:1px solid var(--border,#e2e8f0);border-radius:8px;background:var(--card,#fff);padding:6px 4px;text-align:center;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;color:inherit;line-height:1.2}'
+    + '#sc-tab-recupero .rc-chd small{display:block;font-size:9.5px;font-weight:600;color:var(--text-muted,#64748b)}'
+    + '#sc-tab-recupero .rc-chd.on{background:#1e293b;color:#fff;border-color:#1e293b}#sc-tab-recupero .rc-chd.on small{color:#cbd5e1}'
+    + '#sc-tab-recupero .rc-chd.parz{border-color:#1e293b;border-style:dashed}#sc-tab-recupero .rc-chd.r{background:#fef2f2;color:#dc2626;cursor:default}#sc-tab-recupero .rc-chd.pass{opacity:.55}'
+    + '#sc-tab-recupero .rc-prev{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}#sc-tab-recupero .rc-prev th{font-size:11px;color:var(--text-muted,#64748b);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--border,#e2e8f0)}'
+    + 'html body #sc-tab-recupero table.rc-prev td,html body #sc-tab-recupero table.rc-prev th{padding:7px 8px !important;border:0 !important;border-bottom:1px solid var(--border,#eef2f6) !important;text-align:left !important;background:transparent !important;vertical-align:middle;text-transform:none !important;letter-spacing:0 !important}'
+    + 'html body #sc-tab-recupero table.rc-prev th{font-size:11px !important;color:var(--text-muted,#64748b) !important;font-weight:600 !important}html body #sc-tab-recupero table.rc-prev .n{text-align:right !important;white-space:nowrap}'
+    + 'html body #sc-tab-recupero .rc-res table td,html body #sc-tab-recupero .rc-res table th{border:0 !important;border-bottom:1px solid var(--border,#eef2f6) !important;text-align:right !important;text-transform:none !important;letter-spacing:0 !important;padding:6px 8px !important}'
+    + 'html body #sc-tab-recupero .rc-res table td:first-child,html body #sc-tab-recupero .rc-res table th:first-child{text-align:left !important}html body #sc-tab-recupero .rc-res table tr.tot td{border-top:2px solid var(--border,#e2e8f0) !important}'
+    + '#sc-tab-recupero .rc-res{overflow-x:auto}#sc-tab-recupero .rc-res table{border-collapse:collapse;font-size:12.5px;min-width:100%}#sc-tab-recupero .rc-res th,#sc-tab-recupero .rc-res td{padding:6px 8px;border-bottom:1px solid var(--border,#eef2f6);text-align:right;white-space:nowrap}'
+    + '#sc-tab-recupero .rc-res th{font-size:11px;color:var(--text-muted,#64748b);font-weight:600}#sc-tab-recupero .rc-res th:first-child,#sc-tab-recupero .rc-res td:first-child{text-align:left;position:sticky;left:0;background:var(--card,#fff)}'
+    + '#sc-tab-recupero .rc-res td.pv{color:#b45309;font-style:italic}#sc-tab-recupero .rc-res td.z{color:#cbd5e1}#sc-tab-recupero .rc-res tr.tot td{font-weight:700;border-top:2px solid var(--border,#e2e8f0)}'
+    + '#sc-tab-recupero .rc-d.fut{border:1.5px dashed #c4b5fd;background:#fdfbff}#sc-tab-recupero .rc-d.fut.add{background:#f5f3ff}'
+    + '@media(max-width:760px){html body #sc-tab-recupero table.rc-prev .nm2{display:none !important}html body #sc-tab-recupero table.rc-prev{table-layout:fixed;width:100% !important}html body #sc-tab-recupero table.rc-prev td,html body #sc-tab-recupero table.rc-prev td *{white-space:normal !important;overflow-wrap:anywhere}html body #sc-tab-recupero table.rc-prev tr > :nth-child(4){width:60px}html body #sc-tab-recupero table.rc-prev tr > :last-child{width:52%}html body #sc-tab-recupero table.rc-prev td,html body #sc-tab-recupero table.rc-prev th{padding:6px 4px !important;font-size:12px}#sc-tab-recupero .rc-chd{font-size:12px;padding:5px 2px}}';
+
+  function giorniMese(ym){ var n = new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate(), out = []; for(var g=1; g<=n; g++) out.push(ym+'-'+String(g).padStart(2,'0')); return out; }
+  /* giorni del mese, per un volontario, in cui non viene e che vanno coperti col credito */
+  function daCoprire(opId, ym){ var sc = scGetDb(), D = dateOp(opId), oggi = scDataLocale(new Date());
+    return giorniMese(ym).filter(function(ds){ return chiuso(opId, ds) && D.ini && ds >= D.ini && (!D.fine || ds <= D.fine) && !rosso(ds) && giornata(sc, opId, ds) === 'normale' && (ds >= oggi || oreReali(sc, opId, ds) < 0.01); }); }
+  function previsione(op, ym){ var id = op.id, gg = daCoprire(id, ym); if(!gg.length) return null;
+    var og = oreGiornoOp(id), cred = somma(magazzino(id, righe(id, ym))), p = pianifica(id, ym, righe(id, ym), modOp(id), true) || [], agg = {};
+    p.forEach(function(r){ agg[r.a] = (agg[r.a] || 0) + r.ore; });
+    var cop = gg.filter(function(ds){ return (agg[ds] || 0) >= minRec() - 0.01; }), ore = 0; cop.forEach(function(ds){ ore += agg[ds]; });
+    return {gg:gg, cop:cop, scop:gg.filter(function(ds){ return cop.indexOf(ds) < 0; }), servono:gg.length * og, ore:ore, cred:cred, resta:Math.max(0, cred - somma(p))}; }
+  function chiusureHtml(ym, X){
+    var C = chiusure(), oggi = scDataLocale(new Date()), ops = X.map(function(x){ return x.op; }), nm = nomeMese(ym);
+    var h = '<div class="rc-card"><div class="rc-fl" style="justify-content:space-between"><div><b>🚫 Giorni in cui non verranno · '+nm+'</b><div class="rc-sub">Tocca un giorno per segnarlo per tutti. Per un solo volontario usa il 🚫 nel suo calendario qui sotto. Questi giorni diventano giornate di recupero intere (almeno '+fh(minRec())+'h), finché c\'è credito.</div></div></div>';
+    h += '<div class="rc-chg">'+['Lun','Mar','Mer','Gio','Ven'].map(function(g){ return '<div class="h">'+g+'</div>'; }).join('');
+    var gm = giorniMese(ym), primo = true;
+    gm.forEach(function(ds){ var dw = new Date(ds+'T12:00:00').getDay(); if(dw === 0 || dw === 6) return;
+      if(primo){ for(var i=1; i<dw; i++) h += '<div></div>'; primo = false; }
+      var c = C[ds], n = ops.filter(function(o){ return chiuso(o.id, ds); }).length, fest = rosso(ds);
+      var cls = 'rc-chd'+(fest ? ' r' : (c && c.t ? ' on' : (n ? ' parz' : '')))+(ds < oggi ? ' pass' : '');
+      h += '<button type="button" class="'+cls+'"'+(fest ? ' disabled title="Festivo"' : ' onclick="rcChiusoTutti(\''+ds+'\')"')+'>'+(+ds.slice(8))+'<small>'+(fest ? 'festivo' : (c && c.t ? (n < ops.length ? n+' su '+ops.length : 'tutti') : (n ? n+' volont.' : '&nbsp;')))+'</small></button>'; });
+    h += '</div>';
+    var P0 = X.map(function(x){ return {x:x, p:previsione(x.op, ym)}; }).filter(function(r){ return r.p; });
+    var P = P0.filter(function(r){ return r.p.cred > 0.01; }), senza = P0.length - P.length;
+    if(P.length){
+      h += '<table class="rc-prev"><tr><th>Volontario</th><th class="nm2">Giorni da coprire</th><th class="n nm2">Servono</th><th class="n">Credito</th><th>Previsione</th></tr>';
+      P.forEach(function(r){ var p = r.p, ok = !p.scop.length;
+        h += '<tr><td><b>'+escapeHtml(r.x.nome)+'</b></td><td class="nm2">'+p.gg.length+'</td><td class="n nm2">'+fh(p.servono)+'h</td><td class="n">'+fh(p.cred)+'h</td><td>'
+          + (ok ? '<b style="color:#16a34a">✅ tutti coperti</b> <span class="rc-sub">· restano '+fh(p.resta)+'h</span>'
+                : '<b style="color:#dc2626">⚠️ coperti '+p.cop.length+' su '+p.gg.length+'</b><div class="rc-sub" style="margin:0">scoperti: '+p.scop.map(fmtDs).join(', ')+'</div>')+'</td></tr>'; });
+      h += '</table>';
+    }
+    if(senza) h += '<div class="rc-sub" style="margin-top:8px">'+senza+(senza === 1 ? ' volontario non ha' : ' volontari non hanno')+' ore fatte prima del progetto: per loro quei giorni restano vuoti sul foglio firme (vanno coperti con permessi, oppure devono venire).</div>';
+    if(P.length){
+      h += '<div class="rc-sub" style="font-size:11px">Previsione con il credito di oggi e il ritmo di ciascuno. Il recupero va sul foglio firme quando salvi il mese, a mese finito.</div>';
+    }
+    return h + '</div>'; }
+  window.rcChiusoTutti = function(ds){ if(!puo()) return; var C = chiusure(), c = C[ds] || {};
+    if(c.t){ delete c.t; c.x = {}; } else { c.t = 1; c.x = {}; }
+    if(!c.t && !Object.keys(c.s || {}).length) delete C[ds]; else C[ds] = c;
+    saveStorage(); window.rcRender(); };
+  window.rcChiusoOp = function(opId, ds){ if(!puo()) return; var C = chiusure(), c = C[ds] || {}; c.x = c.x || {}; c.s = c.s || {};
+    if(chiuso(opId, ds)){ if(c.s[opId]) delete c.s[opId]; else c.x[opId] = 1; }
+    else { if(c.x[opId]) delete c.x[opId]; else c.s[opId] = 1; }
+    if(!c.t && !Object.keys(c.s).length) delete C[ds]; else C[ds] = c;
+    saveStorage(); window.rcRender(); };
+
+  /* ══ C · mesi salvati prima della fine ══ */
+  function primoDopo(ym){ return meseDopo(ym)+'-01'; }
+  function incompleti(ym){ var P = piani(), Q = ((scGetDb() || {}).recupero || {}).quando || {}, out = [];
+    if(ym >= scDataLocale(new Date()).slice(0,7)) return out;
+    scGetOperatori().forEach(function(o){ var k = o.id+'|'+ym, sv = P[k]; if(!sv) return;
+      if(Q[k] && Q[k] >= primoDopo(ym)) return;           // salvato a mese finito
+      try{ reset(); var p = pianifica(o.id, ym, righe(o.id, ym), modOp(o.id)) || []; if(somma(p) > somma(sv) + 0.01) out.push(o); }catch(e){} });
+    return out; }
+  function avvisoIncompleti(ym){ var L = incompleti(ym); if(!L.length) return '';
+    return '<div class="rc-warn" style="margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div>⚠️ <b>'+cap1(nomeMese(ym))+' è stato salvato prima della fine</b> per '+L.length+(L.length === 1 ? ' volontario' : ' volontari')+': i giorni dopo il salvataggio non sono sul foglio firme.</div><button type="button" class="rc-btn" onclick="rcRicalcolaTutti(\''+ym+'\')">🔄 Ricalcola '+nomeMese(ym)+' per tutti</button></div>'; }
+  function ricalcolaZitto(opId, ym){ var P = piani(), mesi = mesiSalvati(opId).filter(function(m){ return m >= ym; }), mod = modOp(opId);
+    mesi.forEach(function(m){ delete P[opId+'|'+m]; });
+    mesi.forEach(function(m){ reset(); var p = pianifica(opId, m, righe(opId, m), mod); if(p && p.length){ P[opId+'|'+m] = p; segnaQuando(opId+'|'+m); } }); }
+  window.rcRicalcolaTutti = function(ym){ if(!puo()) return; var L = incompleti(ym); if(!L.length){ showToast('Niente da ricalcolare','info'); return; }
+    if(!confirm('Ricalcolo '+nomeMeseAnno(ym).toLowerCase()+' per '+L.length+' volontari, con i giorni fino a fine mese?\n(Se avevano già salvato i mesi dopo, vengono ricalcolati anche quelli.)\nLe timbrature non cambiano. Se hai già consegnato quei fogli firma, ristampali.')) return;
+    L.forEach(function(o){ ricalcolaZitto(o.id, ym); }); saveStorage(); showToast('✅ '+cap1(nomeMese(ym))+' ricalcolato per '+L.length+' volontari','success'); window.rcRender(); };
+  window._rcMeseApri = function(ym){ _meseTutti = ym; };
+  /* voce per i numeretti del menu (Gestione ore): resta finché il mese non è ricalcolato */
+  window._rcVoci = function(){ if(!puo()) return []; var out = [], oggiYm = scDataLocale(new Date()).slice(0,7), ym = oggiYm;
+    for(var i=0; i<2; i++){ var y = +ym.slice(0,4), m = +ym.slice(5,7) - 1; if(m < 1){ m = 12; y--; } ym = y+'-'+String(m).padStart(2,'0');
+      var L = incompleti(ym); if(L.length) out.push({ a:'scu', l:'giallo', t:cap1(nomeMese(ym))+' salvato prima della fine: da ricalcolare', s:L.length+(L.length === 1 ? ' volontario' : ' volontari')+' · Gestione ore', c:"window._rcMeseApri&&_rcMeseApri('"+ym+"');scuVai('recupero')" }); }
+    return out; };
+
+  /* ══ D · resoconto di tutti i mesi ══ */
+  var _reso = false;
+  window.rcResoconto = function(){ _reso = !_reso; window.rcRender(); if(_reso) setTimeout(function(){ var r = document.getElementById('rc-reso'); if(r) r.scrollIntoView({behavior:'smooth', block:'start'}); }, 60); };
+  function resoDati(){ var ops = scGetOperatori(), P = piani(), c = cfg(), oggiYm = scDataLocale(new Date()).slice(0,7), ini = '', fin = oggiYm;
+    ops.forEach(function(o){ var d = dateOp(o.id).ini; if(d && (!ini || d.slice(0,7) < ini)) ini = d.slice(0,7); mesiSalvati(o.id).forEach(function(m){ if(m > fin) fin = m; }); });
+    if(c.dal && c.dal > ini) ini = c.dal; var mesi = []; if(ini) for(var m = ini, k=0; m <= fin && k < 36; m = meseDopo(m), k++) mesi.push(m);
+    var righeR = ops.map(function(o){ var R = righe(o.id), fatte = somma(R), resta = somma(magazzino(o.id, R)), tot = fatte + resta;
+      var acc = R.slice();   // mesi passati non salvati: simulati in ordine, così il credito non viene contato due volte
+      var cel = mesi.map(function(m){ var sv = P[o.id+'|'+m]; if(sv) return {o:somma(sv), sv:true};
+        if(m < oggiYm && resta > 0.01){ try{ reset(); var pv = pianifica(o.id, m, acc, modOp(o.id)) || []; acc = acc.concat(pv); return {o:somma(pv), sv:false}; }catch(e){} } return {o:0, sv:true}; });
+      return {nome:((o.cognome||'')+' '+(o.nome||'')).trim(), tot:tot, fatte:fatte, resta:resta, cel:cel}; }).filter(function(r){ return r.tot > 0.01; }).sort(function(a,b){ return a.nome.localeCompare(b.nome); });
+    return {mesi:mesi, righe:righeR}; }
+  function resoTabella(d){ var h = '<table><tr><th>Volontario</th><th>Credito iniziale</th>'+d.mesi.map(function(m){ return '<th>'+cap1(MESI[+m.slice(5,7)-1].slice(0,3))+' '+m.slice(2,4)+'</th>'; }).join('')+'<th>Recuperate</th><th>Restano</th></tr>';
+    var tm = d.mesi.map(function(){ return 0; }), tt = 0, tf = 0, tr = 0;
+    d.righe.forEach(function(r){ tt += r.tot; tf += r.fatte; tr += r.resta;
+      h += '<tr><td><b>'+escapeHtml(r.nome)+'</b></td><td>'+fh(r.tot)+'h</td>'+r.cel.map(function(c, i){ if(c.sv) tm[i] += c.o;
+        return c.o > 0.01 ? (c.sv ? '<td>+'+fh(c.o)+'h</td>' : '<td class="pv" title="Non ancora salvato">(+'+fh(c.o)+'h)</td>') : '<td class="z">—</td>'; }).join('')
+        + '<td><b>'+fh(r.fatte)+'h</b></td><td style="color:'+(r.resta > 0.01 ? '#b45309' : '#16a34a')+'"><b>'+(r.resta > 0.01 ? fh(r.resta)+'h' : '✓ 0')+'</b></td></tr>'; });
+    h += '<tr class="tot"><td>Totale</td><td>'+fh(tt)+'h</td>'+tm.map(function(o){ return '<td>'+(o > 0.01 ? '+'+fh(o)+'h' : '—')+'</td>'; }).join('')+'<td>'+fh(tf)+'h</td><td>'+fh(tr)+'h</td></tr>';
+    return h + '</table>'; }
+  function resocontoHtml(){ if(!_reso) return ''; var d = resoDati();
+    var h = '<div class="rc-card" id="rc-reso"><div class="rc-fl" style="justify-content:space-between"><div><b>📊 Resoconto delle ore recuperate, mese per mese</b><div class="rc-sub">Ore fatte prima del progetto e spostate sui fogli firma di ogni mese. <span style="color:#b45309;font-style:italic">(+Xh)</span> = mese passato non ancora salvato.</div></div><div class="rc-fl"><button type="button" class="rc-btn o" onclick="rcStampaResoconto()">🖨️ Stampa</button><button type="button" class="rc-link" onclick="rcResoconto()">Chiudi ✕</button></div></div>';
+    if(!d.righe.length) return h + '<div class="rc-sub" style="padding:10px 0">Nessun volontario con ore fatte prima del progetto.</div></div>';
+    return h + '<div class="rc-res" style="margin-top:10px">'+resoTabella(d)+'</div></div>'; }
+  window.rcStampaResoconto = function(){ var d = resoDati(), w = window.open('', '_blank'); if(!w){ showToast('Consenti le finestre popup per stampare','warning'); return; }
+    var prog = ''; try{ prog = SCU_PROGRAMMI[scuProgCorrente()].nome; }catch(e){}
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Resoconto ore recuperate</title><style>body{font-family:Arial,sans-serif;margin:24px;color:#0f172a}h1{font-size:18px;margin:0 0 4px}p{font-size:12px;color:#475569;margin:0 0 14px}table{border-collapse:collapse;width:100%;font-size:11.5px}th,td{border:1px solid #cbd5e1;padding:5px 6px;text-align:right;white-space:nowrap}th{background:#f1f5f9;font-size:10.5px}th:first-child,td:first-child{text-align:left}td.pv{color:#b45309;font-style:italic}td.z{color:#94a3b8}tr.tot td{font-weight:700;background:#f8fafc}@page{size:A4 landscape;margin:12mm}</style></head><body>'
+      + '<h1>Servizio Civile '+escapeHtml(prog)+' · Resoconto ore recuperate</h1><p>Ore fatte prima dell\'inizio del progetto e riportate sui fogli firma, mese per mese · aggiornato al '+scDataLocale(new Date()).split('-').reverse().join('/')+'. Tra parentesi: mesi passati non ancora salvati.</p>'
+      + resoTabella(d) + '<script>setTimeout(function(){ window.print(); }, 300)<\/script></body></html>');
+    w.document.close(); };
+
   /* ── indicazione del recupero in Presenze e nello storico timbrature (solo Admin / Resp. Generale; il portale dei volontari non cambia) ── */
   function statoGiorno(opId, ds){ var sc = scGetDb(), ini = dateOp(opId).ini, P = piani(), out = {mesi:{}, spost:0, agg:0};
     Object.keys(P).forEach(function(k){ var p = k.split('|'); if(p[0] !== opId) return; P[k].forEach(function(r){ if(r.da === ds){ out.spost += r.ore; out.mesi[p[1]] = (out.mesi[p[1]]||0) + r.ore; } if(r.a === ds) out.agg += r.ore; }); });
