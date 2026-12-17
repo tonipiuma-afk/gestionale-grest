@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 16/12/2026 12:52</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 16/12/2026 12:52 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -89577,7 +89577,15 @@ html body #btn-salva-globale.hd-ok .db-icon-save{ opacity:.8 }
 @media (max-width:716px){ #btn-salva-globale .hd-n{ position:absolute; top:-6px; right:-6px; margin:0; border:2px solid #17325e; background:#ef4444; min-width:18px; text-align:center; padding:0 4px; box-sizing:border-box } #btn-salva-globale{ position:relative } }
 /* 5. numerini nel menu e nella barra in basso */
 .hd-num{ margin-left:auto; min-width:20px; height:20px; padding:0 6px; border-radius:999px; font:800 11px/20px var(--g-font,inherit); text-align:center; background:#3b82f6; color:#fff; flex-shrink:0; box-sizing:border-box }
-.hd-num.rosso{ background:#ef4444 } .hd-num.giallo{ background:#f59e0b; color:#3d2a00 }
+.hd-num.rosso{ background:#ef4444 }
+#hd-numpop{ position:fixed; z-index:100000; width:300px; max-width:calc(100vw - 16px); background:#fff; color:#0f172a; border:1px solid #e2e8f0; border-radius:12px; box-shadow:0 12px 32px rgba(15,23,42,.18); padding:10px 12px; font-size:13px; pointer-events:none }
+#hd-numpop .t{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:#64748b; margin-bottom:6px }
+#hd-numpop .r{ display:flex; gap:9px; align-items:flex-start; padding:5px 0; border-top:1px solid #f1f5f9 }
+#hd-numpop .r:first-of-type{ border-top:0 }
+#hd-numpop .r i{ width:8px; height:8px; border-radius:50%; margin-top:5px; flex-shrink:0 }
+#hd-numpop .r b{ display:block; font-weight:700; line-height:1.3 }
+#hd-numpop .r small{ display:block; color:#64748b; font-size:12px; margin-top:1px; line-height:1.3 }
+html[data-pi-tema="scuro"] #hd-numpop{ background:#1e293b; color:#e2e8f0; border-color:#334155 } .hd-num.giallo{ background:#f59e0b; color:#3d2a00 }
 #sidebar a.hd-con{ display:flex !important; align-items:center }
 .mob-nav-btn{ position:relative }
 .mob-nav-btn .hd-num{ position:absolute; top:2px; left:calc(50% + 6px); margin:0; min-width:17px; height:17px; font-size:10px; line-height:17px; padding:0 4px }
@@ -89737,6 +89745,19 @@ body.hd-num-spenti .hd-num{ display:none !important }
     return '';
   }
   var _NUM_ENT = { k:'', t:0 };
+  /* riquadro che spiega il numerino: cosa c'è da vedere, voce per voce */
+  function numPop(b){
+    var vec = document.getElementById('hd-numpop'); if(vec) vec.remove();
+    var L = b._voci || []; if(!L.length) return;
+    var col = { rosso:'#ef4444', giallo:'#f59e0b', blu:'#3b82f6' };
+    var p = document.createElement('div'); p.id = 'hd-numpop';
+    p.innerHTML = '<div class="t">Da vedere</div>' + L.map(function(v){ return '<div class="r"><i style="background:' + (col[v.l] || '#94a3b8') + '"></i><div><b>' + E(v.t) + '</b>' + (v.s ? '<small>' + E(v.s) + '</small>' : '') + '</div></div>'; }).join('');
+    document.body.appendChild(p);
+    var r = b.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+    var x = r.right + 10; if(x + w > innerWidth - 8) x = Math.max(8, r.left - w - 10);
+    var y = Math.min(Math.max(8, r.top + r.height / 2 - 20), innerHeight - h - 8);
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+  }
   function numerini(){
     var spenti = LS('hd_numerini') === '0'; document.body.classList.toggle('hd-num-spenti', spenti);
     var cnt = {}, ord = { rosso:3, giallo:2, blu:1 };
@@ -89747,17 +89768,22 @@ body.hd-num-spenti .hd-num{ display:none !important }
       /* il numerino non sparisce appena entri: resta finché sei rimasto sulla pagina almeno 10 secondi
          (il tempo di vedere la striscia «Da vedere qui»), oppure finché non apri la voce o chiudi la striscia */
       var kEnt = cur + '|' + progOra; if(_NUM_ENT.k !== kEnt){ _NUM_ENT.k = kEnt; _NUM_ENT.t = Date.now(); }
-      if(false && cur && Date.now() - _NUM_ENT.t >= 10000){ var vv = visti(), qui = DF.voci.filter(function(v){ return destinazione(v) === cur && nuova(v, vv) && (cur.indexOf('sc:') !== 0 || delProg(v)); }); if(qui.length){ segna(qui); campanella(); } } }catch(e){}
+      if(cur && Date.now() - _NUM_ENT.t >= 10000){ var vv = visti(), qui = DF.voci.filter(function(v){ return destinazione(v) === cur && nuova(v, vv) && (cur.indexOf('sc:') !== 0 || delProg(v)); }); if(qui.length){ segna(qui); campanella(); } } }catch(e){}
     var Vn = visti();
-    if(!spenti) DF.voci.forEach(function(v){ var d = destinazione(v); if(!d) return;
-      if(v.p){ var kp = 'scp:' + v.p, xp = cnt[kp] = cnt[kp] || { n:0, l:'blu', t:[] }; xp.n++; xp.t.push(v.t); if((ord[v.l] || 0) > (ord[xp.l] || 0)) xp.l = v.l; if(d.indexOf('sc:') === 0 && !delProg(v)) return; }
-      var x = cnt[d] = cnt[d] || { n:0, l:'blu', t:[] }; x.n++; x.t.push(v.t); if((ord[v.l] || 0) > (ord[x.l] || 0)) x.l = v.l; });
+    if(!spenti) DF.voci.forEach(function(v){ var d = destinazione(v); if(!d || !nuova(v, Vn)) return; var qn = /^\d+/.exec(String(v.t || '')), qv = qn ? +qn[0] : 1;
+      if(v.p){ var kp = 'scp:' + v.p, xp = cnt[kp] = cnt[kp] || { n:0, l:'blu', t:[], v:[] }; xp.n += qv; xp.t.push(v.t); xp.v.push(v); if((ord[v.l] || 0) > (ord[xp.l] || 0)) xp.l = v.l; if(d.indexOf('sc:') === 0 && !delProg(v)) return; }
+      var x = cnt[d] = cnt[d] || { n:0, l:'blu', t:[], v:[] }; x.n += qv; x.t.push(v.t); x.v.push(v); if((ord[v.l] || 0) > (ord[x.l] || 0)) x.l = v.l; });
     var metti = function(el, key){
       var x = cnt[key], b = el.querySelector(':scope > .hd-num');
       if(!x){ if(b) b.remove(); return; }
       if(!b){ b = document.createElement('span'); el.appendChild(b); }
       b.className = 'hd-num ' + x.l; if(b.textContent !== String(x.n)) b.textContent = x.n;
-      var tt = 'Da vedere:\n• ' + x.t.join('\n• '); if(b.title !== tt) b.title = tt;
+      b._voci = x.v; if(b.title) b.removeAttribute('title');
+      if(!b._hv){ b._hv = 1;
+        b.addEventListener('mouseenter', function(){ b._t0 = Date.now(); numPop(b); });
+        b.addEventListener('mouseleave', function(){ var p = document.getElementById('hd-numpop'); if(p) p.remove();
+          if(b._t0 && Date.now() - b._t0 > 600 && b._voci){ segna(b._voci); b._t0 = 0; try{ campanella(); }catch(e){} numerini(); } });
+      }
       if(el.tagName === 'A') el.classList.add('hd-con');
     };
     document.querySelectorAll('#sidebar a[data-view]').forEach(function(a){ metti(a, a.getAttribute('data-view')); });
