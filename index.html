@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 21/12/2026 13:19</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 21/12/2026 13:19 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -94221,7 +94221,7 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
   /* Presenza al colloquio: v.pres = { s, n, il, da }. Chi ha compilato il modulo senza altro stato vale come conferma implicita */
   var PRES = { conf:['✅','Conferma','#15803d','#dcfce7'], imp:['🟢','Conferma implicita (modulo)','#0f766e','#ccfbf1'], chi:['🟠','Da chiarire','#c2410c','#ffedd5'], rin:['⛔','Rinuncia','#b91c1c','#fee2e2'], nr:['⚪','Nessuna risposta','#475569','#f1f5f9'], pres:['🙋','Presente al colloquio','#1d4ed8','#dbeafe'], ass:['🚫','Assente al colloquio','#334155','#e2e8f0'] };
   var PRESK = ['conf','imp','chi','rin','nr'], PRESK2 = ['pres','ass'];
-  function presK(c, v){ var k = v && v.pres && v.pres.s; if(k === 'rin' || k === 'ass' || k === 'pres') return k; if(v && hasColl(v)) return 'pres'; return PRES[k] ? k : (c && c.mod ? 'imp' : 'nr'); }
+  function presK(c, v){ var k = v && v.pres && v.pres.s; if(k === 'rin') return k; if(v && v.coll && v.coll.assente) return 'ass'; if(k === 'ass' || k === 'pres') return k; if(v && hasColl(v)) return 'pres'; return PRES[k] ? k : (c && c.mod ? 'imp' : 'nr'); }
   /* stato del candidato, uguale ovunque (tabella, scheda, graduatoria) */
   var STATI = { rin:['Rinuncia','#b91c1c','#fee2e2'], ass:['Assente','#334155','#e2e8f0'], dv:['Da valutare','#1d4ed8','#dbeafe'], inc:['Colloquio incompleto','#92400e','#fef3c7'], ni:['Non idoneo','#b42318','#fee4e2'], id:['Idoneo','#15803d','#dcfce7'] };
   function nColl(v){ var c = v.coll || {}; return ['scu','enti','prog','mot','disp','cap'].filter(function(x){ return c[x] !== undefined && c[x] !== '' && c[x] !== null; }).length; }
@@ -94977,6 +94977,14 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
   window.selSposta = function(d){ if(bzN()) return bzEsci(function(){ selSposta(d); }); S.bz = null; var l = filtrati(), i = l.map(function(c){ return c.cod; }).indexOf(S.cur); if(!l.length) return; i = (i + d + l.length) % l.length; S.cur = l[i].cod; renderDr(); vaiColloquio(); };
   window.selDtab = function(t){ S.dtab = t; renderDr(); };
   window.selOrd = function(k){ S.ord = k; render(); };
+  /* data del colloquio scritta a mano: le barre si mettono da sole, si salva solo se la data è completa */
+  window.selDataMask = function(el){ var d = el.value.replace(/\D/g, '').slice(0, 8), o = d.slice(0, 2); if(d.length > 2) o += '/' + d.slice(2, 4); if(d.length > 4) o += '/' + d.slice(4); if(o !== el.value) el.value = o; el.classList.remove('err'); };
+  window.selDataColl = function(el){ var t = el.value.trim(); if(!t){ selCollSet('data', '', 'Data colloquio'); return; }
+    var m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(t); if(m && m[3].length === 2) m[3] = '20' + m[3];
+    var ok = m && +m[2] >= 1 && +m[2] <= 12 && +m[1] >= 1 && +m[1] <= new Date(+m[3], +m[2], 0).getDate() && +m[3] >= 2000 && +m[3] <= 2100;
+    if(!ok){ el.classList.add('err'); showToast('⚠️ Data non valida: scrivila come gg/mm/aaaa (es. 19/12/2026)', 'warning'); return; }
+    var iso = m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0'); S.ultData = iso; selCollSet('data', iso, 'Data colloquio'); };
+  window.selDataUsa = function(){ if(S.ultData) selCollSet('data', S.ultData, 'Data colloquio'); };
   try{ S.split = localStorage.getItem('sel_affianca') === '1'; }catch(e){}
   /* ── controllo automatico delle valutazioni (segnala soltanto, non cambia nulla) ── */
   function anni(t){ return (String(t || '').match(/\b(19[5-9]\d|20[0-4]\d)\b/g) || []).map(Number); }
@@ -95137,7 +95145,7 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
       + (presAuto(v) && k === 'imp' ? '<span class="sel-muted sx-pres-a">automatico: ha compilato il modulo</span>' : '') + (k === 'pres' && !(v.pres && v.pres.s === 'pres') ? '<span class="sel-muted sx-pres-a">automatico: colloquio inserito</span>' : '') + '</div>';
   }
   window.selPres = function(k){ var cod = S.cur; if(!cod || !PRES[k]) return; var c = S.doc.cands[cod];
-    modifica(cod, function(r){ r.pres = { s:k, n:(r.pres && r.pres.n) || '', il:new Date().toISOString(), da:_imzUtente() }; }, 'Presenza al colloquio: ' + PRES[k][1]); };
+    modifica(cod, function(r){ if(k === 'ass'){ r.coll = r.coll || {}; r.coll.assente = true; } else if(r.coll) delete r.coll.assente; r.pres = { s:k, n:(r.pres && r.pres.n) || '', il:new Date().toISOString(), da:_imzUtente() }; }, 'Presenza al colloquio: ' + PRES[k][1]); };
   window.selPresNota = function(t){ var cod = S.cur; if(!cod) return; var c = S.doc.cands[cod], v = V(cod), k = presK(c, v);
     modifica(cod, function(r){ r.pres = { s:(r.pres && PRES[r.pres.s]) ? r.pres.s : k, n:String(t || '').trim(), il:new Date().toISOString(), da:_imzUtente() }; }, 'Nota presenza: ' + String(t || '').trim()); };
   function manNote(v, k, calc){ return isMan(v, k) ? '<div class="sel-man">✎ Valore inserito a mano dalla tabella: <b>' + fmt(MN(v, k)) + '</b> · il dettaglio qui sotto darebbe ' + fmt(calc) + (puoMod() ? ' <button class="btn btn-outline btn-sm" onclick="selTogliMan(\'' + k + '\')">Torna al calcolo</button>' : '') + '</div>' : ''; }
@@ -95197,7 +95205,8 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
     };
     h += sez('5', 'Colloquio', hc ? fmt(pColl(v)) : '–', 50, 'Questionari: 0,5 punti per risposta esatta. Motivazione: debole 1–3 · essenziale 4–6 · buona 7–9 · elevata 10–12. Disponibilità: insufficiente 1–3 · parziale 4–6 · adeguata 7–9 · piena 10–12. Prova pratica / altri elementi: 1–3 · 4–6 · 7–9 · 10–12 · 13–16. Sotto i 30 punti il candidato non è idoneo. Tocca un numero per sceglierlo, toccalo di nuovo per toglierlo.',
       '<div class="sx-por-c">' + sw(!!cl.assente, "selCollSet('assente',this.checked,'Non presentato al colloquio')", 'Non presentato (esito D)', 'Presentato')
-        + '<label>Data colloquio <input type="date" class="form-control"' + dis + ' value="' + E(cl.data || '') + '" onchange="selCollSet(\'data\',this.value,\'Data colloquio\')"></label>'
+        + '<label>Data colloquio <span class="sx-dt"><input type="text" inputmode="numeric" maxlength="10" placeholder="gg/mm/aaaa" class="form-control"' + dis + ' value="' + E(cl.data ? cl.data.split('-').reverse().join('/') : '') + '" oninput="selDataMask(this)" onkeydown="if(event.key===\'Enter\')this.blur()" onchange="selDataColl(this)">'
+          + (!cl.data && S.ultData && !dis ? '<button type="button" class="sx-dt-b" onclick="selDataUsa()" title="Usa la stessa data del candidato precedente">' + S.ultData.split('-').reverse().join('/') + '</button>' : '') + '</span></label>'
         + '<label>GMO confermata al colloquio <select class="form-control"' + dis + ' onchange="selCollSet(\'gmo\',this.value,\'GMO confermata al colloquio\')"><option value="">—</option><option value="SÌ"' + (cl.gmo === 'SÌ' ? ' selected' : '') + '>SÌ</option><option value="NO"' + (cl.gmo === 'NO' ? ' selected' : '') + '>NO</option></select></label></div>'
         + (cl.assente ? '<div class="sel-avv">Non presentato al colloquio: nel portale va indicato l\'esito D.</div>' : '')
       + manNote(v, 'quest', cQuest(v)) + '<div class="sx-sub2">Questionario (0,5 per risposta esatta)</div>' + chips('scu', 3, .5, 'Servizio Civile') + chips('enti', 3, .5, 'Enti') + chips('prog', 4, .5, 'Progetto')
@@ -95217,7 +95226,7 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
     modifica(S.cur, function(v){ v[arr][i][k] = val; }, nm + ' «' + String(it.t || '').slice(0, 50) + '» – ' + kn + ': ' + vis(old) + ' → ' + vis(val)); };
   window.selAdd = function(arr){ modifica(S.cur, function(v){ v[arr].push(arr === 'esp' ? { t:'', ind:'', mesi:0, n:'' } : { t:'', v:false, n:'' }); }, 'Aggiunta riga in ' + { ult:'ulteriori titoli', comp:'competenze', esp:'esperienze' }[arr]); };
   window.selDel = async function(arr, i){ var it = V(S.cur)[arr][i]; if(!await xConferma('Eliminare questa riga?')) return; modifica(S.cur, function(v){ v[arr].splice(i, 1); }, 'Eliminata riga: ' + it.t); };
-  window.selCollSet = function(k, val, lab){ var old = col(V(S.cur))[k]; modifica(S.cur, function(v){ v.coll = v.coll || {}; if(val === '' || val === false) delete v.coll[k]; else v.coll[k] = val; }, lab + ': ' + fv(old) + ' → ' + fv(val)); };
+  window.selCollSet = function(k, val, lab){ var old = col(V(S.cur))[k]; modifica(S.cur, function(v){ v.coll = v.coll || {}; if(k === 'assente'){ v.pres = v.pres || {}; v.pres.s = val ? 'ass' : 'pres'; v.pres.il = new Date().toISOString(); v.pres.da = _imzUtente(); } if(val === '' || val === false) delete v.coll[k]; else v.coll[k] = val; }, lab + ': ' + fv(old) + ' → ' + fv(val)); };
   window.selColl = function(k, val, mx){ var n = val === '' ? '' : Math.max(0, Math.min(mx, +String(val).replace(',', '.'))); var old = col(V(S.cur))[k]; modifica(S.cur, function(v){ v.coll = v.coll || {}; v.coll[k] = n; }, 'Colloquio ' + k + ': ' + fv(old) + ' → ' + fv(n)); };
   window.selDub = function(cod, i, ok){ var d = V(cod).dubbi[i]; modifica(cod, function(v){ v.dubbi[i].ok = ok; }, (ok ? 'Verificato: ' : 'Riaperto: ') + d.t); };
   window.selAddDub = function(){ var i = document.getElementById('sel-nuovodub'), t = i && i.value.trim(); if(!t) return; modifica(S.cur, function(v){ v.dubbi.push({ t:t, ok:false }); }, 'Aggiunto caso da verificare: ' + t); };
@@ -95653,6 +95662,9 @@ html[data-pi-tema="scuro"] .sx-ctrl.on, html[data-pi-tema="scuro"] .sx-ctrl:hove
 #sel-dr .sx-in.sx-ta{font-size:14px;line-height:1.45}
 table.sel-g td.txt{max-width:260px;min-width:200px;font-size:12px;line-height:1.35}
 table.sel-g td.txt div{-webkit-line-clamp:3}
+#sel-dr .sx-dt{display:flex;gap:6px;align-items:center}#sel-dr .sx-dt input{width:140px;letter-spacing:.04em}#sel-dr .sx-dt input.err{border-color:#ef4444;background:#fef2f2}
+#sel-dr .sx-dt-b{border:1.5px dashed var(--border);background:var(--card);border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px;color:var(--teal-dark);cursor:pointer;white-space:nowrap}
+#sel-dr .sx-dt-b::before{content:'↺ ';}
 #sx-bzx{position:fixed;inset:0;z-index:100060;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:16px}#sx-bzx.on{display:flex}
 .sx-bzx{background:var(--card);border-radius:18px;padding:18px 20px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3)}.sx-bzx b{font-size:17px}.sx-bzx p{margin:8px 0 16px;color:var(--text-muted)}
 .sx-bzx-a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.sx-bzx-no{color:#b42318 !important;border-color:#fecaca !important}
