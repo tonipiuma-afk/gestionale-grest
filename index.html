@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 17/12/2026 12:33</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 17/12/2026 12:33 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -94800,6 +94800,7 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
     // linguette + stampa
     h += '<div class="sel-sub">' + [['tab','📋 Tabella'],['dub','⚠️ Da verificare' + (apC ? ' <i class="sel-bd">' + apC + '</i>' : '')],['cri','📖 Criteri'],['log','🕘 Storico']].map(function(t){ return '<button class="' + (S.vista === t[0] ? 'on' : '') + '" onclick="selVista(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('')
       + '<span style="flex:1"></span>'
+      + (dOk ? '<button class="btn btn-outline btn-sm sel-ckbtn" onclick="selGraduatoria()" title="Graduatoria di controllo: ordinaria e GMO, ordinate per punteggio totale">🏆 Graduatoria</button>' : '')
       + (dOk ? '<button class="btn btn-outline btn-sm sel-ckbtn" onclick="selControlla()" title="Ricontrolla le valutazioni di tutti i candidati e segnala le incongruenze">🔎 Controlla</button>' : '')
       + (dOk ? '<details class="sel-menu sel-menu-dx"><summary class="btn btn-teal btn-sm sel-stbtn">🖨 Stampa ▾</summary><div class="sel-mpop">'
         + '<button onclick="selMenuChiudi();selStampaTabella()"><b>Tabella punteggi (A3)</b><small>griglia di tutti i candidati, orizzontale</small></button>'
@@ -94939,6 +94940,56 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
     });
     return L;
   }
+  /* ── graduatoria di controllo (dicembre 2026): non è quella ufficiale ── */
+  function gradDati(){
+    var oggi = new Date(), gg = String(oggi.getDate()).padStart(2, '0') + '/' + String(oggi.getMonth() + 1).padStart(2, '0') + '/' + oggi.getFullYear();
+    var nascita = function(c){ var p = String(c.nato || '').split('/').map(Number); return p.length === 3 ? new Date(p[2], p[1] - 1, p[0]).getTime() : 0; };
+    var G = { NO:{ ok:[], fuori:[] }, 'SÌ':{ ok:[], fuori:[] } }, rin = [];
+    lista().forEach(function(c){ var v = V(c.cod), k = presK(c, v);
+      if(k === 'rin'){ rin.push(c); return; }
+      var g = G[c.gmo === 'SÌ' ? 'SÌ' : 'NO'], cl = col(v), fatte = ['scu','enti','prog','mot','disp','cap'].filter(function(x){ return cl[x] !== undefined && cl[x] !== '' && cl[x] !== null; }).length;
+      var r = { c:c, v:v, cv:pCV(v), co:hasColl(v) ? pColl(v) : null, eta:etaAl(c.nato, gg), nas:nascita(c), ap:aperti(v) };
+      if(!hasColl(v)){ r.st = 'Colloquio non inserito (assente?)'; g.fuori.push(r); }
+      else if(fatte < 6 && !isMan(v, 'quest')){ r.st = 'Colloquio incompleto (' + fatte + ' voci su 6)'; g.fuori.push(r); }
+      else if(pColl(v) < 30){ r.st = 'Non idoneo: colloquio sotto 30'; g.fuori.push(r); }
+      else { r.tot = pTot(v); g.ok.push(r); }
+    });
+    ['NO','SÌ'].forEach(function(k){
+      G[k].ok.sort(function(a, b){ return b.tot - a.tot || b.nas - a.nas; });
+      G[k].ok.forEach(function(r, i, L){ r.pari = (i > 0 && Math.abs(L[i - 1].tot - r.tot) < 1e-9) || (i < L.length - 1 && Math.abs(L[i + 1].tot - r.tot) < 1e-9); });
+      G[k].fuori.sort(function(a, b){ return a.st.localeCompare(b.st) || (b.cv - a.cv); });
+    });
+    return { G:G, rin:rin };
+  }
+  function gradTab(L, stampa){
+    if(!L.length) return '<div class="sel-muted" style="padding:6px 2px">Nessun candidato.</div>';
+    return '<table class="sx-gr-t"><tr><th>#</th><th>Candidato</th><th>Età</th><th>CV /50</th><th>Colloquio /50</th><th>Totale /100</th></tr>'
+      + L.map(function(r, i){ var c = r.c;
+        return '<tr' + (i === 0 ? ' class="top"' : '') + '><td class="n">' + (i + 1) + '</td><td>' + (stampa ? '<b>' + E(c.nome) + '</b>' : '<a href="javascript:void(0)" onclick="document.getElementById(\'sx-gr-ov\').classList.remove(\'on\');selApri(\'' + c.cod + '\')"><b>' + E(c.nome) + '</b></a>')
+          + (r.pari ? ' <span class="sx-gr-b">pari merito</span>' : '') + (r.ap ? ' <span class="sx-gr-b g">' + r.ap + ' da verificare</span>' : '') + '</td><td class="c">' + (r.eta == null ? '' : r.eta) + '</td><td class="c">' + fmt(r.cv) + '</td><td class="c">' + fmt(r.co) + '</td><td class="c"><b>' + fmt(r.tot) + '</b></td></tr>'; }).join('') + '</table>';
+  }
+  function gradFuori(L, stampa){
+    if(!L.length) return '';
+    return '<div class="sx-gr-f"><div class="sx-gr-fh">Fuori graduatoria (' + L.length + ')</div>' + L.map(function(r){ return '<div>' + (stampa ? E(r.c.nome) : '<a href="javascript:void(0)" onclick="document.getElementById(\'sx-gr-ov\').classList.remove(\'on\');selApri(\'' + r.c.cod + '\')">' + E(r.c.nome) + '</a>') + ' — <span>' + E(r.st) + (r.co != null ? ' · colloquio ' + fmt(r.co) : '') + '</span></div>'; }).join('') + '</div>';
+  }
+  function gradCorpo(stampa){
+    var d = gradDati(), sez = function(k, t){ var g = d.G[k]; return '<div class="sx-gr-s"><div class="sx-gr-sh">' + t + ' <span>' + g.ok.length + ' in graduatoria</span></div>' + gradTab(g.ok, stampa) + gradFuori(g.fuori, stampa) + '</div>'; };
+    return sez('NO', 'Graduatoria ordinaria') + sez('SÌ', 'Graduatoria GMO – posti riservati')
+      + (d.rin.length ? '<div class="sx-gr-f"><div class="sx-gr-fh">Rinunce (' + d.rin.length + ')</div><div>' + d.rin.map(function(c){ return E(c.nome); }).join(' · ') + '</div></div>' : '')
+      + '<p class="sx-gr-n">Graduatoria di controllo, non ufficiale: esiti e graduatoria valida sono quelli del sistema di selezione. Ordine per totale (curriculum + colloquio). A parità di punteggio qui viene prima il più giovane: controlla la regola del sistema ufficiale. Fuori graduatoria: colloquio non inserito o incompleto, oppure sotto 30 punti. GMO: vale solo con la copia stampata dell\'ISEE ordinario sotto i 15.000 €; altrimenti il candidato concorre per i posti ordinari.</p>';
+  }
+  window.selGraduatoria = function(){
+    var ov = document.getElementById('sx-gr-ov'); if(!ov){ ov = document.createElement('div'); ov.id = 'sx-gr-ov'; ov.onclick = function(e){ if(e.target === ov) ov.classList.remove('on'); }; document.body.appendChild(ov); }
+    var cfg = SCU_PROGRAMMI[S.prog] || { nome:S.prog, ico:'' };
+    ov.innerHTML = '<div class="sx-ck"><div class="sx-ck-h"><div><b>🏆 Graduatoria · ' + E(cfg.nome) + '</b><div class="sel-muted">di controllo, ordinata per punteggio totale</div></div><div style="display:flex;gap:8px;align-items:center"><button class="btn btn-teal btn-sm" onclick="selStampaGraduatoria()">🖨 Stampa</button><button class="sel-x" onclick="document.getElementById(\'sx-gr-ov\').classList.remove(\'on\')">✕</button></div></div>'
+      + '<div class="sx-ck-b">' + gradCorpo(false) + '</div></div>';
+    ov.classList.add('on');
+  };
+  window.selStampaGraduatoria = function(){
+    var cfg = SCU_PROGRAMMI[S.prog] || { nome:S.prog }, cr = crit();
+    var css = '<style>.sx-gr-t{width:100%;border-collapse:collapse;font-size:10pt}.sx-gr-t th{background:#f1f5f9;text-align:left;font-size:8pt;text-transform:uppercase;padding:4px 6px;border-bottom:1px solid #cbd5e1}.sx-gr-t td{padding:4px 6px;border-bottom:1px solid #e2e8f0}.sx-gr-t td.c,.sx-gr-t td.n{text-align:center}.sx-gr-t tr.top td{background:#f0fdf4}.sx-gr-sh{font-size:13pt;font-weight:800;margin:14px 0 6px}.sx-gr-sh span{font-size:9pt;font-weight:400;color:#64748b}.sx-gr-b{font-size:7.5pt;border:1px solid #94a3b8;border-radius:4px;padding:0 4px;color:#475569}.sx-gr-f{font-size:9pt;margin-top:6px;color:#475569}.sx-gr-fh{font-weight:800;margin:6px 0 2px;color:#0f172a}.sx-gr-n{font-size:8pt;color:#64748b;margin-top:14px;border-top:1px solid #e2e8f0;padding-top:6px}</style>';
+    stampa('Graduatoria di controllo ' + S.prog, css + '<div class="pg"><div style="font-size:9pt;color:#64748b">Selezioni SCU · ' + E((cr && cr.progetto) || '') + '</div><h2 style="margin:2px 0 4px">Graduatoria di controllo · ' + E(cfg.nome) + '</h2><div style="font-size:9pt;color:#64748b">Stampata il ' + new Date().toLocaleString('it-IT', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }) + ' · non ufficiale</div>' + gradCorpo(true) + '</div>', 'A4 portrait');
+  };
   window.selControlla = function(){
     var all = lista(), tot = 0, gr = 0, righe = all.map(function(c){ var L = controlli(c, V(c.cod)); tot += L.length; gr += L.filter(function(x){ return x.g; }).length; return [c, L]; }).filter(function(x){ return x[1].length; });
     righe.sort(function(a, b){ return b[1].filter(function(x){ return x.g; }).length - a[1].filter(function(x){ return x.g; }).length; });
@@ -95504,6 +95555,18 @@ html[data-pi-tema="scuro"] .sx-ctrl.on, html[data-pi-tema="scuro"] .sx-ctrl:hove
 </style>
 <style id="sel-controlla-2026-11">
 /* (novembre 2026) Selezioni: controllo automatico delle valutazioni */
+#sx-gr-ov{position:fixed;inset:0;z-index:100040;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:16px}
+#sx-gr-ov.on{display:flex}
+.sx-gr-s{border:1.5px solid var(--border);border-radius:14px;padding:10px 12px}
+.sx-gr-sh{font-size:15px;font-weight:800;margin-bottom:6px}.sx-gr-sh span{font-size:12px;font-weight:600;color:var(--text-muted);margin-left:6px}
+.sx-gr-t{width:100%;border-collapse:collapse;font-size:13.5px}
+.sx-gr-t th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted);padding:5px 6px;border-bottom:1.5px solid var(--border)}
+.sx-gr-t td{padding:6px;border-bottom:1px solid var(--border)}.sx-gr-t td.c,.sx-gr-t td.n{text-align:center}.sx-gr-t td.n{font-weight:800;width:28px}
+.sx-gr-t tr.top td{background:rgba(22,163,74,.09)}.sx-gr-t a{color:var(--text);text-decoration:none}.sx-gr-t a:hover{text-decoration:underline}
+.sx-gr-b{display:inline-block;font-size:10.5px;font-weight:700;border-radius:6px;padding:0 6px;background:#e0f2fe;color:#075985;margin-left:4px}.sx-gr-b.g{background:#fef3c7;color:#92400e}
+.sx-gr-f{margin-top:8px;font-size:13px;color:var(--text-muted);display:flex;flex-direction:column;gap:3px}.sx-gr-f a{color:var(--text)}
+.sx-gr-fh{font-weight:800;color:var(--text);font-size:12.5px}
+.sx-gr-n{font-size:12px;color:var(--text-muted);margin:4px 2px 0}
 #sx-ck-ov{position:fixed;inset:0;z-index:100040;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:16px}
 #sx-ck-ov.on{display:flex}
 .sx-ck{background:var(--card);border-radius:20px;width:min(820px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden}
