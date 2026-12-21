@@ -9410,7 +9410,7 @@ table tbody tr:hover{
       <span id="header-db-badge" onclick="navigate('dashboard')" title="Vai alla Dashboard" style="display:none;cursor:pointer;background:rgba(255,255,255,0.9);color:var(--teal-dark);padding:5px 12px;border-radius:20px;font-size:13px;font-weight:900;letter-spacing:1px;border:2px solid rgba(255,255,255,0.5);box-shadow:0 2px 8px rgba(0,0,0,0.15);white-space:nowrap;flex-shrink:0"></span>
       <div id="header-status-stack">
         <div id="header-status-row1">
-          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. 21/12/2026 09:47</span>
+          <span id="header-build-badge" title="Ultimo aggiornamento" style="background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:0.5px;border:1px solid rgba(255,255,255,0.2);white-space:nowrap;flex-shrink:0">Agg. __BUILD_TIMESTAMP__</span>
           <span id="header-sync-badge" style="background:rgba(76,175,80,0.15);color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:800;letter-spacing:0.5px;border:2px solid rgba(255,255,255,0.3);white-space:nowrap;flex-shrink:0;display:flex;align-items:center;gap:6px">
             <span id="sync-status-dot" style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;animation:pulse 2s infinite;flex-shrink:0"></span>
             <span id="sync-status-text">Online</span>
@@ -57607,7 +57607,7 @@ function _paTrovaDbAnimatore(){
 function paCaricaDati(){
   var user=AUTH.currentUser; if(!user) return;
   // Badge "AGG." come nell'header admin: copia il testo dal badge di build
-  // (unica fonte: 21/12/2026 09:47 sostituito al deploy) e lo mostra nell'hero.
+  // (unica fonte: __BUILD_TIMESTAMP__ sostituito al deploy) e lo mostra nell'hero.
   try{
     var _hb=document.getElementById('header-build-badge');
     var _pb=document.getElementById('pa-build-badge');
@@ -94219,9 +94219,16 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
   function pTot(v){ return pCV(v) + pColl(v); }
   function aperti(v){ return (v.dubbi || []).filter(function(d){ return !d.ok; }).length; }
   /* Presenza al colloquio: v.pres = { s, n, il, da }. Chi ha compilato il modulo senza altro stato vale come conferma implicita */
-  var PRES = { conf:['✅','Conferma','#15803d','#dcfce7'], imp:['🟢','Conferma implicita (modulo)','#0f766e','#ccfbf1'], chi:['🟠','Da chiarire','#c2410c','#ffedd5'], rin:['⛔','Rinuncia','#b91c1c','#fee2e2'], nr:['⚪','Nessuna risposta','#475569','#f1f5f9'] };
-  var PRESK = ['conf','imp','chi','rin','nr'];
-  function presK(c, v){ var k = v && v.pres && v.pres.s; return PRES[k] ? k : (c && c.mod ? 'imp' : 'nr'); }
+  var PRES = { conf:['✅','Conferma','#15803d','#dcfce7'], imp:['🟢','Conferma implicita (modulo)','#0f766e','#ccfbf1'], chi:['🟠','Da chiarire','#c2410c','#ffedd5'], rin:['⛔','Rinuncia','#b91c1c','#fee2e2'], nr:['⚪','Nessuna risposta','#475569','#f1f5f9'], pres:['🙋','Presente al colloquio','#1d4ed8','#dbeafe'], ass:['🚫','Assente al colloquio','#334155','#e2e8f0'] };
+  var PRESK = ['conf','imp','chi','rin','nr'], PRESK2 = ['pres','ass'];
+  function presK(c, v){ var k = v && v.pres && v.pres.s; if(k === 'rin' || k === 'ass' || k === 'pres') return k; if(v && hasColl(v)) return 'pres'; return PRES[k] ? k : (c && c.mod ? 'imp' : 'nr'); }
+  /* stato del candidato, uguale ovunque (tabella, scheda, graduatoria) */
+  var STATI = { rin:['Rinuncia','#b91c1c','#fee2e2'], ass:['Assente','#334155','#e2e8f0'], dv:['Da valutare','#1d4ed8','#dbeafe'], inc:['Colloquio incompleto','#92400e','#fef3c7'], ni:['Non idoneo','#b42318','#fee4e2'], id:['Idoneo','#15803d','#dcfce7'] };
+  function nColl(v){ var c = v.coll || {}; return ['scu','enti','prog','mot','disp','cap'].filter(function(x){ return c[x] !== undefined && c[x] !== '' && c[x] !== null; }).length; }
+  function stato(c, v){ var k = presK(c, v); if(k === 'rin') return 'rin'; if(k === 'ass') return 'ass';
+    if(!hasColl(v)) return 'dv'; if(nColl(v) < 6 && !isMan(v, 'quest')) return 'inc'; return pColl(v) < 30 ? 'ni' : 'id'; }
+  function statoBdg(c, v, conPunti){ var k = stato(c, v), t = STATI[k];
+    return '<span class="sx-st" style="color:' + t[1] + ';background:' + t[2] + '">' + t[0] + (conPunti && (k === 'id' || k === 'ni') ? ' · ' + fmt(pTot(v)) + '/100' : '') + '</span>'; }
   function presAuto(v){ return !(v && v.pres && PRES[v.pres.s]); }
   function presBdg(c, v, corto){ var k = presK(c, v), p = PRES[k]; if(k === 'nr' && corto) return '';
     return '<span class="sx-pres-b" style="color:' + p[2] + ';background:' + p[3] + '" title="Presenza al colloquio: ' + E(p[1]) + (v.pres && v.pres.n ? '\n' + E(v.pres.n) : '') + (presAuto(v) && k === 'imp' ? '\n(ha compilato il modulo)' : '') + '">' + p[0] + (corto && k !== 'rin' ? '' : ' ' + (k === 'rin' ? 'RINUNCIA' : E(p[1]))) + '</span>'; }
@@ -94263,6 +94270,11 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
   // modifica di un candidato: rilegge dal NAS, controlla che nessuno l'abbia cambiato nel frattempo, salva
   async function modifica(cod, fn, desc){
     if(!puoMod()){ showToast('🔒 Non hai il permesso di modificare le selezioni', 'warning'); return; }
+    // scheda aperta: la modifica resta in bozza finché non premi Salva
+    if(S.cur && cod === S.cur){
+      if(!S.bz || S.bz.cod !== cod) S.bz = { cod:cod, rec:norm(clone(S.doc.val[cod] || {})), mio:(S.doc.val[cod] || {})._ts || '', log:[] };
+      fn(S.bz.rec); S.bz.log.push(desc); bzRidisegna(); return true;
+    }
     var rec = norm(clone(S.doc.val[cod] || {})); fn(rec);
     var mio = (S.doc.val[cod] || {})._ts || '';
     rec._ts = new Date().toISOString(); rec._by = _imzUtente();
@@ -94277,6 +94289,58 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
     ridisegna();
   }
   function ridisegna(){ if(S.cur) renderDr(); render(); }
+  function bzN(){ return S.bz && S.bz.log.length || 0; }
+  /* ridisegna la scheda senza perdere il punto in cui stai scrivendo né lo scorrimento */
+  function bzRidisegna(){
+    clearTimeout(S._bzT);
+    var go = function(){ if(S._md){ S._bzT = setTimeout(go, 40); return; }
+      var main = document.getElementById('sel-dr-main'); if(!main || !S.cur) return;
+      var foc = Array.prototype.slice.call(main.querySelectorAll('input,select,textarea,button')), ae = document.activeElement, fi = foc.indexOf(ae), selS = null;
+      try{ if(fi >= 0 && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) selS = [ae.selectionStart, ae.selectionEnd]; }catch(e){}
+      var sc = [document.getElementById('sel-dr'), main, main.querySelector('.sel-db')].map(function(x){ return x ? x.scrollTop : 0; });
+      renderDr();
+      var main2 = document.getElementById('sel-dr-main'), sc2 = [document.getElementById('sel-dr'), main2, main2 && main2.querySelector('.sel-db')];
+      sc2.forEach(function(x, i){ if(x) x.scrollTop = sc[i]; });
+      if(fi >= 0 && main2){ var n = main2.querySelectorAll('input,select,textarea,button')[fi]; if(n){ try{ n.focus({ preventScroll:true }); if(selS && n.setSelectionRange) n.setSelectionRange(selS[0], selS[1]); }catch(e){} } }
+    };
+    S._bzT = setTimeout(go, 0);
+  }
+  document.addEventListener('pointerdown', function(){ S._md = true; }, true);
+  document.addEventListener('pointerup', function(){ setTimeout(function(){ S._md = false; }, 0); }, true);
+  window.addEventListener('beforeunload', function(e){ if(bzN()){ e.preventDefault(); e.returnValue = ''; } });
+  window.selBzSalva = async function(){
+    var B = S.bz; if(!B || !B.log.length) return true;
+    if(S._bzSalvo) return false; S._bzSalvo = true;
+    var btn = document.getElementById('sx-bz-salva'); if(btn){ btn.disabled = true; btn.textContent = '⏳ Salvo…'; }
+    try{
+      var cod = B.cod, c = S.doc.cands[cod] || {}, conflitto = false, rec = clone(B.rec);
+      rec._ts = new Date().toISOString(); rec._by = _imzUtente();
+      var ok = await scriviTutto(function(base){
+        var suo = base.val[cod] || {};
+        if((suo._ts || '') !== B.mio && !S._bzForza){ conflitto = true; return false; }
+        Object.keys(suo).forEach(function(k){ if(/^foto/.test(k)) rec[k] = suo[k]; });
+        base.val[cod] = rec;
+        B.log.forEach(function(d){ base.log.unshift({ ts:rec._ts, by:rec._by, cod:cod, nome:c.nome || '', desc:d }); });
+      });
+      S._bzForza = false;
+      if(conflitto){
+        if(await xConferma('Mentre lavoravi qualcun altro ha salvato delle modifiche su questo candidato.\n\nVuoi salvare comunque le tue? (le sue su questo candidato verranno sostituite)')){ S._bzForza = true; S._bzSalvo = false; return await selBzSalva(); }
+        renderDr(); return false;
+      }
+      if(!ok){ renderDr(); return false; }
+      S.bz = null; renderDr(); render(); showToast('💾 Salvato · ' + B.log.length + (B.log.length === 1 ? ' modifica' : ' modifiche'), 'success'); return true;
+    } finally { S._bzSalvo = false; }
+  };
+  window.selBzAnnulla = async function(){ if(!bzN()) return; if(!(await xConferma('Annullare le ' + bzN() + ' modifiche non salvate di questo candidato?'))) return; S.bz = null; renderDr(); render(); };
+  /* prima di uscire dalla scheda: Salva / Non salvare / Resta */
+  function bzEsci(poi){
+    if(!bzN()){ S.bz = null; poi(); return; }
+    var ov = document.getElementById('sx-bzx'); if(!ov){ ov = document.createElement('div'); ov.id = 'sx-bzx'; document.body.appendChild(ov); }
+    ov.innerHTML = '<div class="sx-bzx"><b>Modifiche non salvate</b><p>Hai ' + bzN() + (bzN() === 1 ? ' modifica non salvata' : ' modifiche non salvate') + ' su questo candidato.</p><div class="sx-bzx-a"><button class="btn btn-outline" data-a="resta">Resta</button><button class="btn btn-outline sx-bzx-no" data-a="no">Non salvare</button><button class="btn btn-teal" data-a="si">💾 Salva</button></div></div>';
+    ov.classList.add('on');
+    ov.onclick = async function(e){ var a = e.target.getAttribute && e.target.getAttribute('data-a'); if(!a && e.target !== ov) return; ov.classList.remove('on');
+      if(a === 'si'){ if(await selBzSalva()) poi(); } else if(a === 'no'){ S.bz = null; poi(); } };
+  }
 
   /* ── import CSV della piattaforma ── */
   function csvParse(txt){
@@ -94541,7 +94605,7 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
   }
   function drMod(c, v){
     var dis = puoMod() ? '' : ' disabled';
-    var app = '<div class="sel-card"><h3>📌 Appunti per il colloquio</h3><textarea class="form-control sx-ta" rows="3"' + dis + ' placeholder="domande da fare, cose da approfondire…" onchange="selSet(\'app\',this.value,\'Appunti per il colloquio\')" style="width:100%">' + E(v.app || '') + '</textarea></div>';
+    var app = '<div class="sel-card"><h3>📌 Appunti per il colloquio</h3><textarea class="form-control sx-ta sx-ta-big" rows="3"' + dis + ' placeholder="domande da fare, cose da approfondire…" oninput="selAutoH(this)" onchange="selSet(\'app\',this.value,\'Appunti per il colloquio\')" style="width:100%">' + E(v.app || '') + '</textarea></div>';
     var aperti0 = v.dubbi.filter(function(d){ return !d.ok; });
     var casi = aperti0.length ? '<div class="sel-card sx-mod-casi"><h3>⚠️ Casi ancora aperti</h3>' + aperti0.map(function(d){ return '<div>• ' + E(d.t) + '</div>'; }).join('') + '<div class="sel-muted" style="margin-top:6px">Controlla nelle risposte qui sotto se il candidato li ha chiariti, poi spunta il caso nella Valutazione.</div></div>' : '';
     if(!c.mod) return '<div class="sx-wrap">' + app + casi + '<div class="sel-card"><h3>🗒 Modulo pre-colloquio</h3><p class="sel-muted" style="margin:0">Il candidato non ha ancora risposto al modulo (o le risposte non sono state caricate).' + (puoMod() ? ' Per caricarle: menu ⋯ › «Importa risposte del modulo».' : '') + '</p></div></div>';
@@ -94739,9 +94803,14 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
   function filtrati(){
     var F = S.F; return lista().filter(function(c){ var v = norm(S.doc.val[c.cod] || {});
       if(F.q && (c.nome + ' ' + c.cod).toLowerCase().indexOf(F.q.toLowerCase()) < 0) return false;
-      if(F.gmo && c.gmo !== F.gmo) return false; if(F.alt && c.altro !== F.alt) return false; if(F.dub && !aperti(v)) return false; if(F.ncol && hasColl(v)) return false; if(F.nctl && v.ctrl) return false; if(F.npor && statoPortale(v) === 'ok') return false; if(F.pres){ var pk = presK(c, v); if(F.pres === 'si' ? (pk !== 'conf' && pk !== 'imp') : pk !== F.pres) return false; } return true; });
+      if(F.gmo && c.gmo !== F.gmo) return false; if(F.alt && c.altro !== F.alt) return false; if(F.dub && !aperti(v)) return false; if(F.ncol && hasColl(v)) return false; if(F.nctl && v.ctrl) return false; if(F.npor && statoPortale(v) === 'ok') return false; if(F.pres){ var pk = presK(c, v); if(F.pres === 'si' ? (pk !== 'conf' && pk !== 'imp' && pk !== 'pres') : pk !== F.pres) return false; } if(F.st && stato(c, v) !== F.st) return false; return true; })
+      .sort(function(a, b){ var va = V(a.cod), vb = V(b.cod), fa = /rin|ass/.test(stato(a, va)) ? 1 : 0, fb = /rin|ass/.test(stato(b, vb)) ? 1 : 0;
+        if(fa !== fb) return fa - fb;
+        if(S.ord === 'cv') return pCV(vb) - pCV(va) || a.nome.localeCompare(b.nome, 'it');
+        if(S.ord === 'tot'){ var ha = hasColl(va) ? 1 : 0, hb = hasColl(vb) ? 1 : 0; return hb - ha || (hb ? pTot(vb) - pTot(va) : pCV(vb) - pCV(va)) || a.nome.localeCompare(b.nome, 'it'); }
+        return a.nome.localeCompare(b.nome, 'it'); });
   }
-  function V(cod){ if(!S.doc.val[cod]) S.doc.val[cod] = { liv:'', att:false, tit:'', dubbi:[] }; return norm(S.doc.val[cod]); }
+  function V(cod){ if(S.bz && S.bz.cod === cod) return S.bz.rec; if(!S.doc.val[cod]) S.doc.val[cod] = { liv:'', att:false, tit:'', dubbi:[] }; return norm(S.doc.val[cod]); }
 
   /* ── motivo del punteggio ── */
   function motivo(v, k){
@@ -94813,6 +94882,8 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
     if(S.vista === 'tab') h += vistaTab(); else if(S.vista === 'dub') h += vistaDub(); else if(S.vista === 'cri') h += '<div class="sel-card sel-crit">' + criteriHTML() + '</div>'; else h += vistaLog();
     root.innerHTML = h;
     if(S.vista === 'tab') zApplica();
+    try{ var tg = root.querySelector('table.sel-g'), r1 = tg && tg.tHead.rows[0], ce = r1 && Array.prototype.slice.call(r1.cells).filter(function(x){ return x.rowSpan === 1; })[0];
+      if(ce){ var hh = ce.offsetHeight; Array.prototype.forEach.call(tg.tHead.rows[1].cells, function(x){ x.style.top = hh + 'px'; }); } }catch(e){}
     if(S.F._f){ var q = document.getElementById('sel-q'); if(q){ q.focus(); q.setSelectionRange(q.value.length, q.value.length); } S.F._f = 0; }
   }
   function vistaTab(){
@@ -94821,7 +94892,7 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
     var bar = '<div class="sel-fbar">'
       + '<input id="sel-q" class="form-control sel-q" type="search" placeholder="🔍 Cerca nome o n. domanda" value="' + E(F.q) + '" oninput="_SEL.F.q=this.value;_SEL.F._f=1;selRender()">'
       + '<div class="sel-seg">' + seg('tutti', 'Tutti') + seg('dub', '⚠️ Da verificare') + seg('ncol', 'Senza colloquio') + seg('nctl', 'Da controllare') + seg('npor', '📋 Da inserire nel portale') + '</div>'
-      + '<select class="form-control sel-fsel" title="Presenza al colloquio" onchange="_SEL.F.pres=this.value;selRender()"><option value="">Presenza: tutti</option>' + [['si','✅ Vengono (conferma o modulo)'],['conf','✅ Conferma'],['imp','🟢 Conferma implicita (modulo)'],['chi','🟠 Da chiarire'],['rin','⛔ Rinuncia'],['nr','⚪ Nessuna risposta']].map(function(o){ return '<option value="' + o[0] + '"' + (F.pres === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
+      + '<select class="form-control sel-fsel" title="Presenza al colloquio" onchange="_SEL.F.pres=this.value;selRender()"><option value="">Presenza: tutti</option>' + [['si','✅ Vengono (conferma o modulo)'],['conf','✅ Conferma'],['imp','🟢 Conferma implicita (modulo)'],['chi','🟠 Da chiarire'],['rin','⛔ Rinuncia'],['nr','⚪ Nessuna risposta'],['pres','🙋 Presenti al colloquio'],['ass','🚫 Assenti al colloquio']].map(function(o){ return '<option value="' + o[0] + '"' + (F.pres === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
       + '<select class="form-control sel-fsel" title="Posti riservati GMO" onchange="_SEL.F.gmo=this.value;selRender()"><option value="">GMO: tutti</option><option value="SÌ"' + (F.gmo === 'SÌ' ? ' selected' : '') + '>GMO: sì</option><option value="NO"' + (F.gmo === 'NO' ? ' selected' : '') + '>GMO: no</option></select>'
       + '<select class="form-control sel-fsel" title="Disponibile ad altro progetto" onchange="_SEL.F.alt=this.value;selRender()"><option value="">Altro progetto: tutti</option><option value="SÌ"' + (F.alt === 'SÌ' ? ' selected' : '') + '>Altro progetto: sì</option><option value="NO"' + (F.alt === 'NO' ? ' selected' : '') + '>Altro progetto: no</option></select>'
       + '<span class="sp"></span><span class="sel-muted sel-cnt">' + L.length + ' di ' + lista().length + ' · <b style="color:#15803d">' + lista().filter(function(c){ return (S.doc.val[c.cod] || {}).ctrl; }).length + ' controllati</b> · <b style="color:#1d4ed8">' + lista().filter(function(c){ return S.doc.val[c.cod] && statoPortale(norm(S.doc.val[c.cod])) === 'ok'; }).length + ' nel portale</b>' + (function(){ var r = lista().filter(function(c){ return presK(c, V(c.cod)) === 'rin'; }).length; return r ? ' · <b style="color:#b91c1c">⛔ ' + r + ' rinunce</b>' : ''; })() + '</span>'
@@ -94829,18 +94900,22 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
     var all = lista();
     var rows = L.map(function(c){ var v = V(c.cod), od = aperti(v), cod = c.cod;
       var ult = v.ult.map(function(x){ return x.t + (x.v ? '' : ' ✗'); }).join('; '), comp = v.comp.map(function(x){ return x.t + (x.v ? '' : ' ✗'); }).join('; ');
-      var rin = presK(c, v) === 'rin';
-      return '<tr' + (rin ? ' class="sx-rin"' : '') + '><td>' + (all.indexOf(c) + 1) + '</td><td class="nm" onclick="selApri(\'' + cod + '\')" title="Apri dettaglio, domanda e PDF">' + E(c.nome) + ' ' + presBdg(c, v, true) + ' ' + (c.mod ? '<span class="sx-modi" title="Ha risposto al modulo pre-colloquio">🗒</span>' : '') + ({ ok:'<span class="sx-pori ok" title="Inserita nel portale ufficiale">📋✓</span>', cambiata:'<span class="sx-pori mod" title="Cambiata dopo l\'inserimento nel portale: da reinserire">📋↻</span>' }[statoPortale(v)] || '') + (v.ctrl ? '<span class="sx-tk" title="Valutazione controllata">✓</span>' : '') + (od ? '<span class="sel-bd" title="Casi da verificare aperti">' + od + '</span>' : '') + (c.pdf ? '' : ' <span title="PDF non caricato" style="opacity:.5">📄✗</span>') + '</td><td>' + eta(c.nato) + '</td><td>' + c.cod + '</td><td class="ed' + (c.gmoMan ? ' mn' : '') + '" onclick="selGmo(event,\'' + cod + '\')" title="' + E(TT['GMO'] + (c.gmoMan ? '\nModificato a mano (nella domanda: ' + gmoDom(c) + ')' : '') + '\n(clicca per cambiare SÌ / NO)') + '">' + c.gmo + '</td><td>' + c.altro + '</td>'
+      var st = stato(c, v), pk = presK(c, v);
+      return '<tr' + (st === 'rin' ? ' class="sx-rin"' : st === 'ass' ? ' class="sx-rin sx-ass"' : '') + '><td>' + (all.indexOf(c) + 1) + '</td><td class="nm" onclick="selApri(\'' + cod + '\')" title="Apri dettaglio, domanda e PDF">' + E(c.nome) + ' ' + statoBdg(c, v) + (pk === 'chi' || pk === 'nr' ? ' ' + presBdg(c, v, true) : '') + ' ' + (c.mod ? '<span class="sx-modi" title="Ha risposto al modulo pre-colloquio">🗒</span>' : '') + ({ ok:'<span class="sx-pori ok" title="Inserita nel portale ufficiale">📋✓</span>', cambiata:'<span class="sx-pori mod" title="Cambiata dopo l\'inserimento nel portale: da reinserire">📋↻</span>' }[statoPortale(v)] || '') + (v.ctrl ? '<span class="sx-tk" title="Valutazione controllata">✓</span>' : '') + (od ? '<span class="sel-bd" title="Casi da verificare aperti">' + od + '</span>' : '') + (c.pdf ? '' : ' <span title="PDF non caricato" style="opacity:.5">📄✗</span>') + '</td><td>' + eta(c.nato) + '</td><td>' + c.cod + '</td><td class="ed' + (c.gmoMan ? ' mn' : '') + '" onclick="selGmo(event,\'' + cod + '\')" title="' + E(TT['GMO'] + (c.gmoMan ? '\nModificato a mano (nella domanda: ' + gmoDom(c) + ')' : '') + '\n(clicca per cambiare SÌ / NO)') + '">' + c.gmo + '</td><td>' + c.altro + '</td>'
         + COLT.map(function(t, i){ return ec(cod, 'tit:' + t[1] + ':' + (t[2] ? 1 : 0), fz(titCell(v, t)), isMan(v, 'tit') && titCell(v, t) !== '', !i); }).join('')
         + '<td class="txt gs" onclick="selApri(\'' + cod + '\')" title="' + E(ult) + '"><div>' + E(ult) + '</div></td>' + ec(cod, 'ult', fz(pUlt(v)), isMan(v, 'ult'))
         + '<td class="gs" onclick="selApri(\'' + cod + '\')">' + E(v.pat.tipo) + '</td><td onclick="selApri(\'' + cod + '\')">' + E(v.pat.data) + '</td><td class="txt gs" onclick="selApri(\'' + cod + '\')" title="' + E(comp) + '"><div>' + E(comp) + '</div></td>' + ec(cod, 'comp', fz(pComp(v)), isMan(v, 'comp'))
         + '<td class="tot gs">' + fz(pTitoli(v)) + '</td>' + INDK.map(function(k, i){ return ec(cod, k, fz(pInd(v, k)), isMan(v, k), !i); }).join('') + '<td class="tot gs">' + fz(pEsp(v)) + '</td><td class="tot cv">' + fz(pCV(v)) + '</td>'
         + ec(cod, 'quest', hasColl(v) ? fmt(pQuest(v)) : '', isMan(v, 'quest'), true) + ec(cod, 'mot', fz(col(v).mot)) + ec(cod, 'disp', fz(col(v).disp)) + ec(cod, 'cap', fz(col(v).cap))
         + '<td class="tot">' + (hasColl(v) ? fmt(pColl(v)) + (pColl(v) < 30 ? ' <span class="sel-bd">&lt;30</span>' : '') : '') + '</td><td class="tot gs">' + (hasColl(v) ? fmt(pTot(v)) : '') + '</td></tr>'; }).join('');
-    return bar + '<div class="sel-tw"><table class="sel-g"><thead><tr><th rowspan="2">n.</th><th class="nm" rowspan="2">Cognome e nome</th>' + th('Età', 'rowspan="2"') + th('Domanda', 'rowspan="2"') + th('GMO', 'rowspan="2"') + th('Altro prog.', 'rowspan="2"')
-      + '<th colspan="12" class="gs">Titolo di studio (max 12)</th><th colspan="2" class="gs">Ulteriori titoli (max 5)</th><th colspan="2" class="gs">Patente</th><th colspan="2" class="gs">Competenze (max 3)</th>' + th('Tot.<br>titoli', 'rowspan="2" class="gs"') + '<th colspan="4" class="gs">Esperienze</th>' + th('Tot.<br>esp.', 'rowspan="2" class="gs"') + th('Tot.<br>CV', 'rowspan="2"') + '<th colspan="5" class="gs">Colloquio</th>' + th('Totale', 'rowspan="2" class="gs"') + '</tr>'
+    var conta = {}; lista().forEach(function(c){ var k = stato(c, V(c.cod)); conta[k] = (conta[k] || 0) + 1; });
+    var kp = function(k, t){ if(!conta[k] && k !== 'dv') return ''; var x = STATI[k]; return '<button class="sx-kp' + (F.st === k ? ' on' : '') + '" style="--c:' + x[1] + ';--b:' + x[2] + '" onclick="_SEL.F.st=_SEL.F.st===\'' + k + '\'?\'\':\'' + k + '\';selRender()" title="Mostra solo: ' + t + '"><b>' + (conta[k] || 0) + '</b><span>' + t + '</span></button>'; };
+    var kpi = '<div class="sx-kps"><div class="sx-kp tot"><b>' + lista().length + '</b><span>candidati</span></div>' + kp('dv', 'da valutare') + kp('inc', 'colloquio incompleto') + kp('id', 'idonei') + kp('ni', 'non idonei') + kp('ass', 'assenti') + kp('rin', 'rinunce') + (F.st ? '<button class="sx-kp x" onclick="_SEL.F.st=\'\';selRender()">✕ mostra tutti</button>' : '') + '</div>';
+    var so = function(k){ return ' sx-so' + (S.ord === k || (!S.ord && k === 'nome') ? ' on' : '') + '" onclick="selOrd(\'' + k + '\')'; };
+    return kpi + bar + '<div class="sel-tw"><table class="sel-g"><thead><tr><th rowspan="2">n.</th><th class="nm' + so('nome') + '" rowspan="2" title="Ordina per nome">Cognome e nome</th>' + th('Età', 'rowspan="2"') + th('Domanda', 'rowspan="2"') + th('GMO', 'rowspan="2"') + th('Altro prog.', 'rowspan="2"')
+      + '<th colspan="12" class="gs">Titolo di studio (max 12)</th><th colspan="2" class="gs">Ulteriori titoli (max 5)</th><th colspan="2" class="gs">Patente</th><th colspan="2" class="gs">Competenze (max 3)</th>' + th('Tot.<br>titoli', 'rowspan="2" class="gs"') + '<th colspan="4" class="gs">Esperienze</th>' + th('Tot.<br>esp.', 'rowspan="2" class="gs"') + th('Tot.<br>CV', 'rowspan="2" class="' + so('cv').slice(1) + '"') + '<th colspan="5" class="gs">Colloquio</th>' + th('Totale', 'rowspan="2" class="gs' + so('tot') + '"') + '</tr>'
       + '<tr>' + COLT.map(function(t, i){ return th(t[0], i ? '' : 'class="gs"'); }).join('') + th('titoli', 'class="gs"') + '<th title="Punti ulteriori titoli">pt.</th>' + th('T.', 'class="gs"') + th('Data') + th('competenze', 'class="gs"') + '<th title="Punti competenze certificate">pt.</th>' + INDK.map(function(k, i){ return th(SIG[k], i ? '' : 'class="gs"'); }).join('') + ['Quest.','Mot.','Disp.','Cap.','Tot.'].map(function(x, i){ return th(x, i ? '' : 'class="gs"'); }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
-      + '<p class="sel-muted" style="margin-top:8px">Passa il mouse o clicca su una casella di punteggio per vedere il motivo' + (puoMod() ? ' e, se serve, correggerlo a mano (le caselle gialle con ✎ sono inserite a mano)' : '') + '. Clicca sul nome per il dettaglio con domanda e PDF. I totali si calcolano da soli. ✗ = indicato ma senza punteggio.</p>';
+      + '<p class="sel-muted" style="margin-top:8px">Passa il mouse o clicca su una casella di punteggio per vedere il motivo' + (puoMod() ? ' e, se serve, correggerlo a mano (le caselle gialle con ✎ sono inserite a mano)' : '') + '. Clicca sul nome per il dettaglio con domanda e PDF. Clicca su «Cognome e nome», «Tot. CV» o «Totale» per ordinare. Rinunce e assenti stanno sempre in fondo. I totali si calcolano da soli. ✗ = indicato ma senza punteggio.</p>';
   }
   function vistaDub(){
     var tot = 0, h = lista().filter(function(c){ return V(c.cod).dubbi.length; }).map(function(c){ var v = V(c.cod); tot += aperti(v);
@@ -94893,10 +94968,15 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ if(S.pop) selPopChiudi(); else if(S.cur) selChiudi(); } });
 
   /* ── dettaglio candidato ── */
-  window.selApri = function(cod){ S.cur = cod; document.getElementById('sel-dr').classList.add('on'); document.getElementById('sel-ov').classList.add('on'); renderDr(); };
-  window.selChiudi = function(){ S.cur = null; var dr0 = document.getElementById('sel-dr'); dr0.classList.remove('split'); dr0.classList.remove('on'); document.getElementById('sel-ov').classList.remove('on'); render(); };
-  window.selSposta = function(d){ var l = filtrati(), i = l.map(function(c){ return c.cod; }).indexOf(S.cur); if(!l.length) return; i = (i + d + l.length) % l.length; S.cur = l[i].cod; renderDr(); };
+  window.selApri = function(cod){ if(S.cur && S.cur !== cod && bzN()) return bzEsci(function(){ selApri(cod); });
+    if(!S.bz || S.bz.cod !== cod) S.bz = null;
+    S.cur = cod; document.getElementById('sel-dr').classList.add('on'); document.getElementById('sel-ov').classList.add('on'); renderDr(); vaiColloquio(); };
+  function vaiColloquio(){ var c = S.doc.cands[S.cur], v = V(S.cur); if(!c || S.dtab !== 'val' || presK(c, v) !== 'pres' || hasColl(v)) return;
+    setTimeout(function(){ var h = Array.prototype.slice.call(document.querySelectorAll('#sel-dr-main .sx-sez h3')).filter(function(x){ return /^Colloquio/.test(x.textContent); })[0]; if(h) h.closest('.sx-sez').scrollIntoView({ block:'start', behavior:'smooth' }); }, 80); }
+  window.selChiudi = function(){ if(bzN()) return bzEsci(function(){ selChiudi(); }); S.bz = null; S.cur = null; var dr0 = document.getElementById('sel-dr'); dr0.classList.remove('split'); dr0.classList.remove('on'); document.getElementById('sel-ov').classList.remove('on'); render(); };
+  window.selSposta = function(d){ if(bzN()) return bzEsci(function(){ selSposta(d); }); S.bz = null; var l = filtrati(), i = l.map(function(c){ return c.cod; }).indexOf(S.cur); if(!l.length) return; i = (i + d + l.length) % l.length; S.cur = l[i].cod; renderDr(); vaiColloquio(); };
   window.selDtab = function(t){ S.dtab = t; renderDr(); };
+  window.selOrd = function(k){ S.ord = k; render(); };
   try{ S.split = localStorage.getItem('sel_affianca') === '1'; }catch(e){}
   /* ── controllo automatico delle valutazioni (segnala soltanto, non cambia nulla) ── */
   function anni(t){ return (String(t || '').match(/\b(19[5-9]\d|20[0-4]\d)\b/g) || []).map(Number); }
@@ -94944,50 +95024,54 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
   function gradDati(){
     var oggi = new Date(), gg = String(oggi.getDate()).padStart(2, '0') + '/' + String(oggi.getMonth() + 1).padStart(2, '0') + '/' + oggi.getFullYear();
     var nascita = function(c){ var p = String(c.nato || '').split('/').map(Number); return p.length === 3 ? new Date(p[2], p[1] - 1, p[0]).getTime() : 0; };
+    var MOT = { ass:'Assente al colloquio', dv:'Colloquio non ancora inserito', inc:'Colloquio incompleto', ni:'Non idoneo: colloquio sotto 30' };
     var G = { NO:{ ok:[], fuori:[] }, 'SÌ':{ ok:[], fuori:[] } }, rin = [];
-    lista().forEach(function(c){ var v = V(c.cod), k = presK(c, v);
-      if(k === 'rin'){ rin.push(c); return; }
-      var g = G[c.gmo === 'SÌ' ? 'SÌ' : 'NO'], cl = col(v), fatte = ['scu','enti','prog','mot','disp','cap'].filter(function(x){ return cl[x] !== undefined && cl[x] !== '' && cl[x] !== null; }).length;
-      var r = { c:c, v:v, cv:pCV(v), co:hasColl(v) ? pColl(v) : null, eta:etaAl(c.nato, gg), nas:nascita(c), ap:aperti(v) };
-      if(!hasColl(v)){ r.st = 'Colloquio non inserito (assente?)'; g.fuori.push(r); }
-      else if(fatte < 6 && !isMan(v, 'quest')){ r.st = 'Colloquio incompleto (' + fatte + ' voci su 6)'; g.fuori.push(r); }
-      else if(pColl(v) < 30){ r.st = 'Non idoneo: colloquio sotto 30'; g.fuori.push(r); }
-      else { r.tot = pTot(v); g.ok.push(r); }
+    lista().forEach(function(c){ var v = V(c.cod), st = stato(c, v);
+      if(st === 'rin'){ rin.push(c); return; }
+      var g = G[c.gmo === 'SÌ' ? 'SÌ' : 'NO'];
+      var r = { c:c, v:v, st:st, cv:pCV(v), co:hasColl(v) ? pColl(v) : null, eta:etaAl(c.nato, gg), nas:nascita(c), ap:aperti(v) };
+      if(st === 'id'){ r.tot = pTot(v); g.ok.push(r); } else { r.mot = MOT[st] + (st === 'inc' ? ' (' + nColl(v) + ' voci su 6)' : ''); g.fuori.push(r); }
     });
+    var ORD = { ni:0, inc:1, dv:2, ass:3 };
     ['NO','SÌ'].forEach(function(k){
       G[k].ok.sort(function(a, b){ return b.tot - a.tot || b.nas - a.nas; });
       G[k].ok.forEach(function(r, i, L){ r.pari = (i > 0 && Math.abs(L[i - 1].tot - r.tot) < 1e-9) || (i < L.length - 1 && Math.abs(L[i + 1].tot - r.tot) < 1e-9); });
-      G[k].fuori.sort(function(a, b){ return a.st.localeCompare(b.st) || (b.cv - a.cv); });
+      G[k].fuori.sort(function(a, b){ return ORD[a.st] - ORD[b.st] || b.cv - a.cv; });
     });
     return { G:G, rin:rin };
   }
+  function gradAv(c){ var fs = fotoSrc(c); return '<span class="sx-gr-av">' + (fs ? '<img src="' + fs + '" alt="">' : E(c.nome.split(' ').slice(0, 2).map(function(x){ return x[0] || ''; }).join(''))) + '</span>'; }
+  function gradApri(c, stampa, html){ return stampa ? html : '<a href="javascript:void(0)" onclick="document.getElementById(\'sx-gr-ov\').classList.remove(\'on\');selApri(\'' + c.cod + '\')">' + html + '</a>'; }
   function gradTab(L, stampa){
-    if(!L.length) return '<div class="sel-muted" style="padding:6px 2px">Nessun candidato.</div>';
-    return '<table class="sx-gr-t"><tr><th>#</th><th>Candidato</th><th>Età</th><th>CV /50</th><th>Colloquio /50</th><th>Totale /100</th></tr>'
+    if(!L.length) return '<div class="sx-gr-vuoto">Ancora nessun idoneo: compariranno qui quando inserisci i colloqui.</div>';
+    return '<table class="sx-gr-t"><tr><th>#</th><th>Candidato</th><th class="c">Età</th><th class="c">Curriculum</th><th class="c">Colloquio</th><th class="c">Totale</th></tr>'
       + L.map(function(r, i){ var c = r.c;
-        return '<tr' + (i === 0 ? ' class="top"' : '') + '><td class="n">' + (i + 1) + '</td><td>' + (stampa ? '<b>' + E(c.nome) + '</b>' : '<a href="javascript:void(0)" onclick="document.getElementById(\'sx-gr-ov\').classList.remove(\'on\');selApri(\'' + c.cod + '\')"><b>' + E(c.nome) + '</b></a>')
-          + (r.pari ? ' <span class="sx-gr-b">pari merito</span>' : '') + (r.ap ? ' <span class="sx-gr-b g">' + r.ap + ' da verificare</span>' : '') + '</td><td class="c">' + (r.eta == null ? '' : r.eta) + '</td><td class="c">' + fmt(r.cv) + '</td><td class="c">' + fmt(r.co) + '</td><td class="c"><b>' + fmt(r.tot) + '</b></td></tr>'; }).join('') + '</table>';
+        return '<tr' + (i === 0 ? ' class="top"' : '') + '><td class="n"><span class="sx-gr-pos">' + (i + 1) + '</span></td><td><div class="sx-gr-nm">' + (stampa ? '' : gradAv(c)) + '<div>' + gradApri(c, stampa, '<b>' + E(c.nome) + '</b>')
+          + '<div class="sx-gr-tags">' + (r.pari ? '<span class="sx-st" style="color:#075985;background:#e0f2fe">pari merito</span>' : '') + (r.ap ? '<span class="sx-st" style="color:#92400e;background:#fef3c7">' + r.ap + ' da verificare</span>' : '') + '</div></div></div></td>'
+          + '<td class="c">' + (r.eta == null ? '' : r.eta) + '</td><td class="c">' + fmt(r.cv) + '<small>/50</small></td><td class="c">' + fmt(r.co) + '<small>/50</small></td>'
+          + '<td class="c tot"><b>' + fmt(r.tot) + '</b><small>/100</small>' + (stampa ? '' : '<i class="sx-gr-bar"><u style="width:' + Math.max(0, Math.min(100, r.tot)) + '%"></u></i>') + '</td></tr>'; }).join('') + '</table>';
   }
   function gradFuori(L, stampa){
     if(!L.length) return '';
-    return '<div class="sx-gr-f"><div class="sx-gr-fh">Fuori graduatoria (' + L.length + ')</div>' + L.map(function(r){ return '<div>' + (stampa ? E(r.c.nome) : '<a href="javascript:void(0)" onclick="document.getElementById(\'sx-gr-ov\').classList.remove(\'on\');selApri(\'' + r.c.cod + '\')">' + E(r.c.nome) + '</a>') + ' — <span>' + E(r.st) + (r.co != null ? ' · colloquio ' + fmt(r.co) : '') + '</span></div>'; }).join('') + '</div>';
+    return '<div class="sx-gr-f"><div class="sx-gr-fh">Fuori graduatoria · ' + L.length + '</div>' + L.map(function(r){ var t = STATI[r.st];
+      return '<div class="sx-gr-fr">' + (stampa ? '' : gradAv(r.c)) + gradApri(r.c, stampa, E(r.c.nome)) + '<span class="sx-st" style="color:' + t[1] + ';background:' + t[2] + '">' + E(r.mot) + '</span>' + (r.co != null ? '<span class="sel-muted">colloquio ' + fmt(r.co) + '</span>' : '') + '</div>'; }).join('') + '</div>';
   }
   function gradCorpo(stampa){
-    var d = gradDati(), sez = function(k, t){ var g = d.G[k]; return '<div class="sx-gr-s"><div class="sx-gr-sh">' + t + ' <span>' + g.ok.length + ' in graduatoria</span></div>' + gradTab(g.ok, stampa) + gradFuori(g.fuori, stampa) + '</div>'; };
-    return sez('NO', 'Graduatoria ordinaria') + sez('SÌ', 'Graduatoria GMO – posti riservati')
-      + (d.rin.length ? '<div class="sx-gr-f"><div class="sx-gr-fh">Rinunce (' + d.rin.length + ')</div><div>' + d.rin.map(function(c){ return E(c.nome); }).join(' · ') + '</div></div>' : '')
-      + '<p class="sx-gr-n">Graduatoria di controllo, non ufficiale: esiti e graduatoria valida sono quelli del sistema di selezione. Ordine per totale (curriculum + colloquio). A parità di punteggio qui viene prima il più giovane: controlla la regola del sistema ufficiale. Fuori graduatoria: colloquio non inserito o incompleto, oppure sotto 30 punti. GMO: vale solo con la copia stampata dell\'ISEE ordinario sotto i 15.000 €; altrimenti il candidato concorre per i posti ordinari.</p>';
+    var d = gradDati(), sez = function(k, t, cls){ var g = d.G[k]; return '<div class="sx-gr-s ' + cls + '"><div class="sx-gr-sh"><b>' + t + '</b><span class="sx-st" style="color:#15803d;background:#dcfce7">' + g.ok.length + ' idonei</span>' + (g.fuori.length ? '<span class="sx-st" style="color:#475569;background:#f1f5f9">' + g.fuori.length + ' fuori</span>' : '') + '</div>' + gradTab(g.ok, stampa) + gradFuori(g.fuori, stampa) + '</div>'; };
+    return sez('NO', 'Graduatoria ordinaria', 'ord') + sez('SÌ', 'Graduatoria GMO · posti riservati', 'gmo')
+      + (d.rin.length ? '<div class="sx-gr-s rin"><div class="sx-gr-sh"><b>Rinunce</b><span class="sx-st" style="color:#b91c1c;background:#fee2e2">' + d.rin.length + '</span></div><div class="sx-gr-rin">' + d.rin.map(function(c){ return E(c.nome); }).join(' · ') + '</div></div>' : '')
+      + '<p class="sx-gr-n">ⓘ Graduatoria di controllo, non ufficiale: esiti e graduatoria valida sono quelli del sistema di selezione. Ordine per totale (curriculum + colloquio); a parità di punteggio qui viene prima il più giovane, controlla la regola del sistema ufficiale. GMO: vale solo con la copia stampata dell\'ISEE ordinario sotto i 15.000 €, altrimenti il candidato concorre per i posti ordinari.</p>';
   }
   window.selGraduatoria = function(){
     var ov = document.getElementById('sx-gr-ov'); if(!ov){ ov = document.createElement('div'); ov.id = 'sx-gr-ov'; ov.onclick = function(e){ if(e.target === ov) ov.classList.remove('on'); }; document.body.appendChild(ov); }
     var cfg = SCU_PROGRAMMI[S.prog] || { nome:S.prog, ico:'' };
-    ov.innerHTML = '<div class="sx-ck"><div class="sx-ck-h"><div><b>🏆 Graduatoria · ' + E(cfg.nome) + '</b><div class="sel-muted">di controllo, ordinata per punteggio totale</div></div><div style="display:flex;gap:8px;align-items:center"><button class="btn btn-teal btn-sm" onclick="selStampaGraduatoria()">🖨 Stampa</button><button class="sel-x" onclick="document.getElementById(\'sx-gr-ov\').classList.remove(\'on\')">✕</button></div></div>'
-      + '<div class="sx-ck-b">' + gradCorpo(false) + '</div></div>';
+    ov.innerHTML = '<div class="sx-gr"><div class="sx-gr-h"><div class="sx-gr-ic">🏆</div><div style="flex:1;min-width:0"><b>Graduatoria · ' + E(cfg.nome) + '</b><div class="sel-muted">di controllo · ordinata per punteggio totale · aggiornata adesso</div></div><button class="btn btn-teal btn-sm" onclick="selStampaGraduatoria()">🖨 Stampa</button><button class="sel-x" onclick="document.getElementById(\'sx-gr-ov\').classList.remove(\'on\')" title="Chiudi">✕</button></div>'
+      + '<div class="sx-gr-b">' + gradCorpo(false) + '</div></div>';
     ov.classList.add('on');
   };
   window.selStampaGraduatoria = function(){
     var cfg = SCU_PROGRAMMI[S.prog] || { nome:S.prog }, cr = crit();
-    var css = '<style>.sx-gr-t{width:100%;border-collapse:collapse;font-size:10pt}.sx-gr-t th{background:#f1f5f9;text-align:left;font-size:8pt;text-transform:uppercase;padding:4px 6px;border-bottom:1px solid #cbd5e1}.sx-gr-t td{padding:4px 6px;border-bottom:1px solid #e2e8f0}.sx-gr-t td.c,.sx-gr-t td.n{text-align:center}.sx-gr-t tr.top td{background:#f0fdf4}.sx-gr-sh{font-size:13pt;font-weight:800;margin:14px 0 6px}.sx-gr-sh span{font-size:9pt;font-weight:400;color:#64748b}.sx-gr-b{font-size:7.5pt;border:1px solid #94a3b8;border-radius:4px;padding:0 4px;color:#475569}.sx-gr-f{font-size:9pt;margin-top:6px;color:#475569}.sx-gr-fh{font-weight:800;margin:6px 0 2px;color:#0f172a}.sx-gr-n{font-size:8pt;color:#64748b;margin-top:14px;border-top:1px solid #e2e8f0;padding-top:6px}</style>';
+    var css = '<style>.sx-gr-t{width:100%;border-collapse:collapse;font-size:10pt}.sx-gr-t th{background:#f1f5f9;text-align:left;font-size:8pt;text-transform:uppercase;padding:4px 6px;border-bottom:1px solid #cbd5e1}.sx-gr-t th.c,.sx-gr-t td.c,.sx-gr-t td.n{text-align:center}.sx-gr-t td{padding:4px 6px;border-bottom:1px solid #e2e8f0}.sx-gr-t small{color:#94a3b8;font-size:7.5pt}.sx-gr-t tr.top td{background:#f0fdf4}.sx-gr-sh{font-size:13pt;margin:14px 0 6px;display:flex;gap:8px;align-items:center}.sx-st{font-size:7.5pt;border-radius:9px;padding:0 6px;font-weight:700}.sx-gr-tags{display:inline}.sx-gr-f{font-size:9pt;margin-top:6px;color:#475569}.sx-gr-fh{font-weight:800;margin:6px 0 2px;color:#0f172a}.sx-gr-fr{display:flex;gap:8px;align-items:center;padding:2px 0}.sx-gr-rin{font-size:9pt;color:#475569}.sx-gr-n{font-size:8pt;color:#64748b;margin-top:14px;border-top:1px solid #e2e8f0;padding-top:6px}.sx-gr-vuoto{font-size:9pt;color:#64748b}</style>';
     stampa('Graduatoria di controllo ' + S.prog, css + '<div class="pg"><div style="font-size:9pt;color:#64748b">Selezioni SCU · ' + E((cr && cr.progetto) || '') + '</div><h2 style="margin:2px 0 4px">Graduatoria di controllo · ' + E(cfg.nome) + '</h2><div style="font-size:9pt;color:#64748b">Stampata il ' + new Date().toLocaleString('it-IT', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }) + ' · non ufficiale</div>' + gradCorpo(true) + '</div>', 'A4 portrait');
   };
   window.selControlla = function(){
@@ -95006,7 +95090,7 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
   window.selCtrl = async function(on){ var cod = S.cur, v = V(cod);
     if(on && aperti(v) && !await xConferma('Questo candidato ha ancora ' + aperti(v) + ' casi da verificare aperti.\n\nSegnare comunque la valutazione come controllata?')) return;
     modifica(cod, function(r){ if(on) r.ctrl = { by:_imzUtente(), ts:new Date().toISOString() }; else delete r.ctrl; }, on ? 'Valutazione segnata come controllata' : 'Tolto «controllata»'); };
-  window.selAutoH = function(t){ if(!t) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; };
+  window.selAutoH = function(t){ if(!t || !t.offsetParent) return; t.style.setProperty('height', 'auto', 'important'); t.style.setProperty('height', (t.scrollHeight + 4) + 'px', 'important'); };
   window.selAffianca = function(on){ S.split = !!on; try{ localStorage.setItem('sel_affianca', on ? '1' : '0'); }catch(e){} renderDr(); };
   var _CV = { url:{}, cur:'' };
   async function cvCarica(c){
@@ -95027,7 +95111,7 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
     var c = S.doc.cands[S.cur]; if(!c){ selChiudi(); return; } var v = V(S.cur);
     var ini = c.nome.split(' ').slice(0, 2).map(function(x){ return x[0] || ''; }).join(''), L = filtrati(), pos = L.map(function(x){ return x.cod; }).indexOf(c.cod) + 1;
     var com = (c.raw && c.raw.ComuneResidenza) ? String(c.raw.ComuneResidenza).trim() : String(c.res || '').replace(/^.*\d{5}\s*/, '').replace(/\s*\(.*$/, '');
-    var bdg = [c.gmo === 'SÌ' ? '<span class="sx-bdg g">GMO</span>' : '', c.altro === 'SÌ' ? '<span class="sx-bdg">disponibile altro progetto</span>' : '', c.stesso === 'SÌ' ? '<span class="sx-bdg">subentro stesso progetto</span>' : ''].join('');
+    var bdg = [statoBdg(c, v, true), c.gmo === 'SÌ' ? '<span class="sx-bdg g">GMO</span>' : '', c.altro === 'SÌ' ? '<span class="sx-bdg">disponibile altro progetto</span>' : '', c.stesso === 'SÌ' ? '<span class="sx-bdg">subentro stesso progetto</span>' : ''].join('');
     var dr = document.getElementById('sel-dr'), main = document.getElementById('sel-dr-main');
     if(!main){ dr.innerHTML = '<div id="sel-dr-main"></div><div id="sx-cv"><div class="sx-cv-h"><b>📄 Domanda e curriculum</b><span class="sx-cv-n"></span><button class="sel-x" onclick="selAffianca(false)" title="Chiudi il CV affiancato">✕</button></div><div class="sx-cv-b"></div></div>'; main = document.getElementById('sel-dr-main'); }
     var largo = window.innerWidth >= 1100, split = !!(S.split && largo && c.pdf && S.dtab === 'val');
@@ -95038,15 +95122,19 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
       + presBar(c, v)
       + '<div class="sel-segw"><div class="sel-seg">' + [['val','📊 Valutazione'],['mod','🗒 Modulo' + (c.mod ? ' ✓' : '')],['por','📋 Portale' + ({ ok:' ✓', cambiata:' ↻' }[statoPortale(v)] || '')],['dom','📝 Domanda'],['pdf','📄 PDF domanda e CV'],['log','🕘 Storico']].map(function(t){ return '<button class="' + (S.dtab === t[0] ? 'on' : '') + '" onclick="selDtab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div></div>'
       + '<div class="sel-db">' + (S.dtab === 'val' ? drVal(c, v) : S.dtab === 'mod' ? drMod(c, v) : S.dtab === 'por' ? drPortale(c, v) : S.dtab === 'dom' ? drDom(c) : S.dtab === 'pdf' ? drPdf(c) : drLog(c)) + '</div>';
-    requestAnimationFrame(function(){ main.querySelectorAll('textarea.sx-ta').forEach(selAutoH); });
+    if(puoMod()){ var nb = bzN(); main.insertAdjacentHTML('beforeend', '<div class="sx-bz' + (nb ? ' on' : '') + '"><span class="sx-bz-t">' + (nb ? '● <b>' + nb + (nb === 1 ? ' modifica non salvata' : ' modifiche non salvate') + '</b>' : '✓ Tutto salvato') + '</span>' + (nb ? '<button class="btn btn-outline btn-sm" onclick="selBzAnnulla()">↩ Annulla</button>' : '') + '<button id="sx-bz-salva" class="btn btn-teal sx-bz-s"' + (nb ? '' : ' disabled') + ' onclick="selBzSalva()">💾 Salva</button></div>'); }
+    var _ah = function(){ main.querySelectorAll('textarea').forEach(selAutoH); };
+    requestAnimationFrame(_ah); setTimeout(_ah, 250); try{ document.fonts && document.fonts.ready.then(_ah); }catch(e){}
+    if(!main._ro && window.ResizeObserver){ var _w = 0; main._ro = new ResizeObserver(function(){ if(main.clientWidth !== _w){ _w = main.clientWidth; main.querySelectorAll('textarea').forEach(selAutoH); } }); main._ro.observe(main); }
   }
   function presBar(c, v){
     var k = presK(c, v), p = PRES[k], mod = puoMod(), n = (v.pres && v.pres.n) || '';
-    return '<div class="sx-pres' + (k === 'rin' ? ' rin' : '') + '" style="border-color:' + p[2] + '"><span class="sx-pres-l">Presenza al colloquio</span>'
-      + (mod ? '<span class="sx-pres-k">' + PRESK.map(function(x){ var q = PRES[x]; return '<button type="button" class="' + (x === k ? 'on' : '') + '" style="' + (x === k ? 'background:' + q[3] + ';color:' + q[2] + ';border-color:' + q[2] : '') + '" onclick="selPres(\'' + x + '\')">' + q[0] + ' ' + (x === 'imp' ? 'Implicita (modulo)' : x === 'rin' ? 'Rinuncia' : E(q[1])) + '</button>'; }).join('') + '</span>'
+    return '<div class="sx-pres' + (k === 'rin' || k === 'ass' ? ' rin' : '') + '" style="border-color:' + p[2] + '"><span class="sx-pres-l">Presenza al colloquio</span>'
+      + (mod ? (function(){ var bt = function(x){ var q = PRES[x]; return '<button type="button" class="' + (x === k ? 'on' : '') + '" style="' + (x === k ? 'background:' + q[3] + ';color:' + q[2] + ';border-color:' + q[2] : '') + '" onclick="selPres(\'' + x + '\')">' + q[0] + ' ' + (x === 'imp' ? 'Implicita (modulo)' : x === 'rin' ? 'Rinuncia' : x === 'pres' ? 'Presente' : x === 'ass' ? 'Assente' : E(q[1])) + '</button>'; };
+          return '<span class="sx-pres-k"><small class="sx-pres-g">prima</small>' + PRESK.map(bt).join('') + '</span><span class="sx-pres-k"><small class="sx-pres-g">al colloquio</small>' + PRESK2.map(bt).join('') + '</span>'; })()
         + '<input class="form-control sx-pres-n" type="text" placeholder="Nota (es. 25/11 su WhatsApp: non può più per impegni)" value="' + E(n) + '" onchange="selPresNota(this.value)">'
         : presBdg(c, v) + (n ? ' <span class="sel-muted">' + E(n) + '</span>' : ''))
-      + (presAuto(v) && k === 'imp' ? '<span class="sel-muted sx-pres-a">automatico: ha compilato il modulo</span>' : '') + '</div>';
+      + (presAuto(v) && k === 'imp' ? '<span class="sel-muted sx-pres-a">automatico: ha compilato il modulo</span>' : '') + (k === 'pres' && !(v.pres && v.pres.s === 'pres') ? '<span class="sel-muted sx-pres-a">automatico: colloquio inserito</span>' : '') + '</div>';
   }
   window.selPres = function(k){ var cod = S.cur; if(!cod || !PRES[k]) return; var c = S.doc.cands[cod];
     modifica(cod, function(r){ r.pres = { s:k, n:(r.pres && r.pres.n) || '', il:new Date().toISOString(), da:_imzUtente() }; }, 'Presenza al colloquio: ' + PRES[k][1]); };
@@ -95117,7 +95205,7 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
     // note
     h += '<section class="sx-sez"><header><span class="sx-n">📌</span><h3>Appunti per il colloquio</h3></header><textarea class="form-control" rows="2"' + dis + ' placeholder="domande da fare, cose da approfondire…" onchange="selSet(\'app\',this.value,\'Appunti per il colloquio\')" style="width:100%">' + E(v.app || '') + '</textarea>' + (c.mod ? '<div class="sx-ult">🗒 Ha risposto al modulo pre-colloquio: <a href="#" onclick="selDtab(\'mod\');return false">vedi le risposte</a></div>' : '') + '</section>';
     h += '<section class="sx-sez"><header><span class="sx-n">📋</span><h3>Note del selettore</h3><span class="sel-muted" style="margin-left:auto;font-size:11.5px">vanno copiate nel portale</span></header><textarea class="form-control" rows="2"' + dis + ' placeholder="note da riportare nel portale…" onchange="selSet(\'noteSel\',this.value,\'Note del selettore\')" style="width:100%">' + E(v.noteSel || '') + '</textarea></section>';
-    h += '<section class="sx-sez"><header><span class="sx-n">✎</span><h3>Note della commissione</h3></header><textarea class="form-control" rows="3"' + dis + ' placeholder="annotazioni libere…" onchange="selSet(\'note\',this.value,\'Note\')" style="width:100%">' + E(v.note || '') + '</textarea>'
+    h += '<section class="sx-sez"><header><span class="sx-n">✎</span><h3>Note della commissione</h3></header><textarea class="form-control sx-ta sx-ta-big" rows="3"' + dis + ' placeholder="annotazioni libere…" oninput="selAutoH(this)" onchange="selSet(\'note\',this.value,\'Note\')" style="width:100%">' + E(v.note || '') + '</textarea>'
       + (v._by ? '<div class="sx-ult">Ultima modifica: ' + E(v._by) + (v._ts ? ' · ' + E(new Date(v._ts).toLocaleString('it-IT')) : '') + '</div>' : '') + '</section>';
     return '<div class="sx-wrap">' + h + '</div>';
   }
@@ -95193,8 +95281,8 @@ dl.sel-dom dt{color:var(--text-muted)}dl.sel-dom dd{margin:0;white-space:pre-wra
     for(var p = 0; p < pag; p++){ var rows = '';
       for(var i = p * PER; i < (p + 1) * PER; i++){ var c = L[i];
         if(!c){ rows += '<tr><td><b>' + (i + 1) + '.</b></td>' + '<td></td>'.repeat(35) + '</tr>'; continue; }
-        var v = V(c.cod), rinP = presK(c, v) === 'rin';
-        rows += '<tr' + (rinP ? ' class="rin"' : '') + '><td><b>' + (all.indexOf(c) + 1) + '.</b></td><td class="nm">' + E(c.nome) + (rinP ? '<br><b class="rinw">RINUNCIA</b>' : '') + '</td><td>' + eta(c.nato) + '</td><td>' + c.cod + '</td><td>' + c.gmo + '</td><td>' + c.altro + '</td>' + COLT.map(function(t){ return '<td>' + fz(titCell(v, t)) + '</td>'; }).join('')
+        var v = V(c.cod), pkP = presK(c, v), rinP = pkP === 'rin' || pkP === 'ass';
+        rows += '<tr' + (rinP ? ' class="rin"' : '') + '><td><b>' + (all.indexOf(c) + 1) + '.</b></td><td class="nm">' + E(c.nome) + (rinP ? '<br><b class="rinw">' + (pkP === 'ass' ? 'ASSENTE' : 'RINUNCIA') + '</b>' : '') + '</td><td>' + eta(c.nato) + '</td><td>' + c.cod + '</td><td>' + c.gmo + '</td><td>' + c.altro + '</td>' + COLT.map(function(t){ return '<td>' + fz(titCell(v, t)) + '</td>'; }).join('')
           + '<td class="tx">' + E(v.ult.map(function(x){ return x.t + (x.v ? '' : ' (no pt.)'); }).join('; ')) + '</td><td>' + fz(pUlt(v)) + '</td><td class="tx">' + E(v.pat.tipo) + '</td><td class="tx">' + E(v.pat.data) + '</td><td class="tx">' + E(v.comp.map(function(x){ return x.t; }).join('; ')) + '</td><td>' + fz(pComp(v)) + '</td>'
           + INDK.map(function(k){ return '<td>' + fz(pInd(v, k)) + '</td>'; }).join('') + '<td>' + (hasColl(v) ? fz(pQuest(v)) : '') + '</td><td>' + fz(col(v).mot) + '</td><td>' + fz(col(v).disp) + '</td><td>' + fz(col(v).cap) + '</td><td>' + (hasColl(v) ? fmt(pColl(v)) : '') + '</td><td><b>' + (hasColl(v) ? fmt(pTot(v)) : '') + '</b></td></tr>'; }
       h += '<div class="pg">' + tit(p + 1) + '<table class="g">' + cg + head + '<tbody>' + rows + '</tbody></table></div>'; }
@@ -95555,18 +95643,58 @@ html[data-pi-tema="scuro"] .sx-ctrl.on, html[data-pi-tema="scuro"] .sx-ctrl:hove
 </style>
 <style id="sel-controlla-2026-11">
 /* (novembre 2026) Selezioni: controllo automatico delle valutazioni */
+/* (dic 2026) Selezioni: salva, stati, conteggi */
+.sx-bz{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;justify-content:flex-end;margin:16px -4px 0;padding:10px 14px;background:var(--card);border-top:1.5px solid var(--border);box-shadow:0 -6px 18px rgba(15,23,42,.06);border-radius:14px 14px 0 0}
+.sx-bz-t{flex:1;font-size:13.5px;color:var(--text-muted)}
+.sx-bz.on{background:#fffbeb;border-top-color:#f59e0b}.sx-bz.on .sx-bz-t{color:#92400e}
+.sx-bz-s{min-width:120px;font-weight:800}.sx-bz-s:disabled{opacity:.45;cursor:default}
+#sel-dr textarea{max-height:none !important;overflow:hidden;resize:none}
+#sel-dr textarea.sx-ta-big{min-height:96px;font-size:14.5px;line-height:1.55;padding:10px 12px}
+#sel-dr .sx-in.sx-ta{font-size:14px;line-height:1.45}
+table.sel-g td.txt{max-width:260px;min-width:200px;font-size:12px;line-height:1.35}
+table.sel-g td.txt div{-webkit-line-clamp:3}
+#sx-bzx{position:fixed;inset:0;z-index:100060;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:16px}#sx-bzx.on{display:flex}
+.sx-bzx{background:var(--card);border-radius:18px;padding:18px 20px;width:min(420px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3)}.sx-bzx b{font-size:17px}.sx-bzx p{margin:8px 0 16px;color:var(--text-muted)}
+.sx-bzx-a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.sx-bzx-no{color:#b42318 !important;border-color:#fecaca !important}
+.sx-st{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;white-space:nowrap;vertical-align:middle;letter-spacing:.01em}
+.sx-bdgs .sx-st{font-size:12px;padding:2px 10px}
+.sx-kps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.sx-kp{display:flex;align-items:baseline;gap:6px;border:1.5px solid var(--border);background:var(--card);border-radius:12px;padding:7px 12px;font:inherit;color:var(--text);cursor:pointer}
+.sx-kp b{font-size:18px;color:var(--c,var(--text))}.sx-kp span{font-size:12.5px;color:var(--text-muted)}
+.sx-kp.tot{cursor:default}.sx-kp:not(.tot):hover{border-color:var(--c)}.sx-kp.on{background:var(--b);border-color:var(--c)}
+.sx-kp.x{font-size:12.5px;color:var(--text-muted)}
+.sel-g th.sx-so{cursor:pointer;user-select:none}.sel-g th.sx-so:hover{text-decoration:underline}.sel-g th.sx-so.on::after{content:' ▼';font-size:9px}
+.sel-g tr.sx-ass td{background:#eef2f6 !important;color:#64748b}
+.sel-g tr.sx-ass td.nm{text-decoration-color:rgba(71,85,105,.5)}
+.sx-pres-g{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-right:2px;align-self:center}
 #sx-gr-ov{position:fixed;inset:0;z-index:100040;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:16px}
 #sx-gr-ov.on{display:flex}
-.sx-gr-s{border:1.5px solid var(--border);border-radius:14px;padding:10px 12px}
-.sx-gr-sh{font-size:15px;font-weight:800;margin-bottom:6px}.sx-gr-sh span{font-size:12px;font-weight:600;color:var(--text-muted);margin-left:6px}
-.sx-gr-t{width:100%;border-collapse:collapse;font-size:13.5px}
-.sx-gr-t th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted);padding:5px 6px;border-bottom:1.5px solid var(--border)}
-.sx-gr-t td{padding:6px;border-bottom:1px solid var(--border)}.sx-gr-t td.c,.sx-gr-t td.n{text-align:center}.sx-gr-t td.n{font-weight:800;width:28px}
-.sx-gr-t tr.top td{background:rgba(22,163,74,.09)}.sx-gr-t a{color:var(--text);text-decoration:none}.sx-gr-t a:hover{text-decoration:underline}
-.sx-gr-b{display:inline-block;font-size:10.5px;font-weight:700;border-radius:6px;padding:0 6px;background:#e0f2fe;color:#075985;margin-left:4px}.sx-gr-b.g{background:#fef3c7;color:#92400e}
-.sx-gr-f{margin-top:8px;font-size:13px;color:var(--text-muted);display:flex;flex-direction:column;gap:3px}.sx-gr-f a{color:var(--text)}
-.sx-gr-fh{font-weight:800;color:var(--text);font-size:12.5px}
-.sx-gr-n{font-size:12px;color:var(--text-muted);margin:4px 2px 0}
+.sx-gr{background:var(--bg,#f1f5f9);border-radius:22px;width:min(860px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden}
+.sx-gr-h{display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--card);border-bottom:1.5px solid var(--border)}
+.sx-gr-h b{font-size:18px}.sx-gr-ic{width:44px;height:44px;border-radius:50%;background:#fef3c7;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.sx-gr-b{overflow:auto;padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.sx-gr-s{background:var(--card);border:1.5px solid var(--border);border-radius:18px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+.sx-gr-s.ord{border-top:4px solid #2563eb}.sx-gr-s.gmo{border-top:4px solid #7c3aed}.sx-gr-s.rin{border-top:4px solid #fca5a5}
+.sx-gr-sh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.sx-gr-sh b{font-size:16px;margin-right:4px}
+.sx-gr-t{width:100%;border-collapse:collapse;font-size:14px}
+.sx-gr-t th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);padding:6px;border-bottom:1.5px solid var(--border);font-weight:700}
+.sx-gr-t th.c,.sx-gr-t td.c{text-align:center}.sx-gr-t td{padding:8px 6px;border-bottom:1px solid var(--border);vertical-align:middle}
+.sx-gr-t tr:last-child td{border-bottom:0}.sx-gr-t tr:hover td{background:rgba(37,99,235,.04)}
+.sx-gr-t td small{color:var(--text-muted);font-size:11px;margin-left:1px}
+.sx-gr-t td.tot b{font-size:17px;color:#1d4ed8}
+.sx-gr-t tr.top td{background:rgba(22,163,74,.07)}.sx-gr-t tr.top .sx-gr-pos{background:#16a34a;color:#fff}
+.sx-gr-pos{display:inline-flex;width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;background:#e2e8f0;font-weight:800;font-size:13px}
+.sx-gr-nm{display:flex;align-items:center;gap:10px}.sx-gr-nm a,.sx-gr-fr a{color:var(--text);text-decoration:none}.sx-gr-nm a:hover,.sx-gr-fr a:hover{text-decoration:underline}
+.sx-gr-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.sx-gr-av{width:34px;height:34px;border-radius:50%;background:#2563eb;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.sx-gr-av img{width:100%;height:100%;object-fit:cover}
+.sx-gr-bar{display:block;height:4px;border-radius:3px;background:#e2e8f0;margin:4px auto 0;width:64px;overflow:hidden}.sx-gr-bar u{display:block;height:100%;background:#2563eb}
+.sx-gr-f{margin-top:10px;padding-top:8px;border-top:1.5px dashed var(--border);display:flex;flex-direction:column;gap:6px}
+.sx-gr-fh{font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}
+.sx-gr-fr{display:flex;align-items:center;gap:10px;font-size:13.5px;flex-wrap:wrap}.sx-gr-fr .sx-gr-av{width:28px;height:28px;font-size:11px;background:#94a3b8}
+.sx-gr-rin{font-size:13.5px;color:var(--text-muted);line-height:1.6}
+.sx-gr-vuoto{font-size:13.5px;color:var(--text-muted);padding:6px 2px}
+.sx-gr-n{font-size:12px;color:var(--text-muted);margin:2px 4px 0;line-height:1.5}
 #sx-ck-ov{position:fixed;inset:0;z-index:100040;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:16px}
 #sx-ck-ov.on{display:flex}
 .sx-ck{background:var(--card);border-radius:20px;width:min(820px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.35);overflow:hidden}
